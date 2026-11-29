@@ -1,0 +1,3 @@
+# Copies of vietgara-backend/kong: kept byte for byte as there
+ci/kong.yml
+ci/error.json
