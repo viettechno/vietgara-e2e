@@ -703,6 +703,14 @@ export class ApiClient {
     return answer.stockIssue ?? answer
   }
 
+  /** The garage's print templates (Release 13.2). */
+  async listPrintTemplates(garageId: string): Promise<Array<{ publishedVersion?: number; active?: boolean }>> {
+    return (
+      (await this.get<{ templates?: Array<{ publishedVersion?: number; active?: boolean }> }>(`/v1/garages/${garageId}/print-templates`))
+        .templates ?? []
+    )
+  }
+
   /** Posts a draft stock issue ("issue now"). */
   postStockIssue(garageId: string, stockIssueId: string): Promise<StockIssue> {
     return this.post(`/v1/garages/${garageId}/stock-issues/${stockIssueId}:post`)
