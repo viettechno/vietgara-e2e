@@ -2,14 +2,14 @@
 
 > **Purpose:** This repo is the **automated end-to-end test suite** for VietGara — Playwright + TypeScript tests that drive the real web app against a running backend. It contains no product code.
 
-|                |                                                                                                            |
-| -------------- | ---------------------------------------------------------------------------------------------------------- |
-| **Type**       | Test suite                                                                                                 |
-| **Used by**    | QA and CI, before every release                                                                            |
+|                |                                                                                                               |
+| -------------- | ------------------------------------------------------------------------------------------------------------- |
+| **Type**       | Test suite                                                                                                    |
+| **Used by**    | QA and CI, before every release                                                                               |
 | **Does**       | Automates the scenarios documented in `vietgara-docs` (`docs/en/05-Testing/E2E_Scenarios`) under the same IDs |
-| **Built with** | Playwright, TypeScript, a typed API client for test setup, Mailpit for OTP e-mails                         |
-| **Tests**      | `vietgara-owner-web` through `vietgara-backend` (Kong, Postgres, Mailpit)                                  |
-| **Related**    | `vietgara-docs` (scenarios), `vietgara-backend/testing/blackbox` (API-level tests)                         |
+| **Built with** | Playwright, TypeScript, a typed API client for test setup, Mailpit for OTP e-mails                            |
+| **Tests**      | `vietgara-owner-web` through `vietgara-backend` (Kong, Postgres, Mailpit)                                     |
+| **Related**    | `vietgara-docs` (scenarios), `vietgara-backend/testing/blackbox` (API-level tests)                            |
 
 Automated end-to-end tests for VietGara: [Playwright](https://playwright.dev) + TypeScript, driving the real `vietgara-owner-web` (and, `vietgara-admin-web`) against a running `vietgara-backend`.
 
@@ -109,14 +109,14 @@ The backend makes a verified user whose e-mail is in `PLATFORM_ADMIN_EMAILS` a p
 
 The **E2E (staging, weekly)** and **E2E (manual)** workflows test a deployed environment, so they need its addresses and passwords. They are not in the repository: set them in Settings, Secrets and variables, Actions. Mind the tab: the first four are **secrets**, the last two are **variables**.
 
-| Name | Kind | Value | Needed |
-| --- | --- | --- | --- |
-| `MAILPIT_URL` | secret | The test inbox with its login: `https://blackbox:<MAILPIT_PASSWORD>@mailpit-staging.vietgara.vn` (the `BLACKBOX_MAILPIT_URL` that `make blackbox-env` prints on the VM) | yes |
-| `TEST_PASSWORD` | secret | The password of the users the suite signs up: any strong value (`TEST_USER_PASSWORD`) | yes |
-| `ADMIN_PASSWORD` | secret | The password of `admin@<email domain>` (`PLATFORM_ADMIN_PASSWORD`). The **same value as in `vietgara-backend`**: it is one user on staging | yes |
-| `STAGING_ADMIN_WEB_BASE_URL` | secret | The platform admin console: `https://admin-staging.vietgara.vn` (`ADMIN_WEB_BASE_URL`) | yes |
-| `STAGING_WEB_BASE_URL` | variable | The owner web: `https://staging.vietgara.vn`. The API is `<this>/api` | no, this is the default |
-| `STAGING_TEST_EMAIL_DOMAIN` | variable | Staging's `TEST_USERS_EMAIL_DOMAIN` | no, `blackbox.vietgara.test` is the default |
+| Name                         | Kind     | Value                                                                                                                                                                   | Needed                                      |
+| ---------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `MAILPIT_URL`                | secret   | The test inbox with its login: `https://blackbox:<MAILPIT_PASSWORD>@mailpit-staging.vietgara.vn` (the `BLACKBOX_MAILPIT_URL` that `make blackbox-env` prints on the VM) | yes                                         |
+| `TEST_PASSWORD`              | secret   | The password of the users the suite signs up: any strong value (`TEST_USER_PASSWORD`)                                                                                   | yes                                         |
+| `ADMIN_PASSWORD`             | secret   | The password of `admin@<email domain>` (`PLATFORM_ADMIN_PASSWORD`). The **same value as in `vietgara-backend`**: it is one user on staging                              | yes                                         |
+| `STAGING_ADMIN_WEB_BASE_URL` | secret   | The platform admin console: `https://admin-staging.vietgara.vn` (`ADMIN_WEB_BASE_URL`)                                                                                  | yes                                         |
+| `STAGING_WEB_BASE_URL`       | variable | The owner web: `https://staging.vietgara.vn`. The API is `<this>/api`                                                                                                   | no, this is the default                     |
+| `STAGING_TEST_EMAIL_DOMAIN`  | variable | Staging's `TEST_USERS_EMAIL_DOMAIN`                                                                                                                                     | no, `blackbox.vietgara.test` is the default |
 
 The API host is not a setting here: the suite calls `<web base url>/api`, as the browser does. `BLACKBOX_STAGING_API_URL` (the API-only host `api-staging.vietgara.vn`) is a secret of `vietgara-backend` only, where the blackbox and load-test workflows use it; do not add it, or `STAGING_API_BASE_URL`, to this repository. Set them from the staging VM's `make blackbox-env` output (`vietgara-infra`, `staging/README.md` §7.5), without printing the Mailpit password:
 

@@ -25,8 +25,8 @@ updates:
         update-types: [minor, patch]
     ignore:
       # typescript-eslint and openapi-typescript do not support TypeScript 7 yet (the installs fail).
-      - dependency-name: "typescript"
-        update-types: ["version-update:semver-major"]
+      - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: docker-compose
     directory: /ci
@@ -39,6 +39,6 @@ updates:
       minor-and-patch:
         update-types: [minor, patch]
     ignore:
-      - dependency-name: "postgres"
-      - dependency-name: "*"
-        update-types: ["version-update:semver-major"]
+      - dependency-name: 'postgres'
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
