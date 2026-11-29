@@ -14,6 +14,8 @@ export default tseslint.config(
       },
     },
   },
+  // The config itself is plain JavaScript: lint it without type information.
+  { files: ['**/*.js'], ...tseslint.configs.disableTypeChecked },
   {
     files: ['tests/**/*.ts'],
     plugins: { playwright },
