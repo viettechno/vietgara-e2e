@@ -55,6 +55,10 @@
       "description": "DocumentService renders PDFs and Excel reports on request (FRD 3.13).\nEvery document is generated fresh from the owning module's own data, read\nthrough a narrow interface the same way every other cross-module read\nworks (HLD Section 2: a module never queries another module's tables\ndirectly), with a built-in template per document type, paper size and\nversion (Release 10.0; a garage designing its own templates is FR-DOC-03,\nPhase 13). Each RPC needs the same\npermission as the data it renders (quote.read, billing.read,\ninventory.read), not a permission of its own."
     },
     {
+      "name": "PrintAgentService",
+      "description": "PrintAgentService is the print agent's own API (FR-DOC-08, Release 13.1).\nPairing is public: the pairing code is the credential.\n\nOnce paired, the agent connects with a WebSocket to\n/api/v1/print-agents/connect, sending \"Authorization: Bearer <agent_key>\",\nand exchanges JSON text messages (see the API Specification, Section\n10.4): the server sends \"hello\" and then each \"job\" of the agent's\nprinters; the agent sends its \"printers\" and the \"result\" of each job. A\nrevoked or unknown key is refused (HTTP 401) and an open connection is\nclosed (WebSocket close code 4001)."
+    },
+    {
       "name": "FileService",
       "description": "FileService is the garage's file registry. Uploading, reading and\ndeleting a file need the write or read permission of the module that owns\nthe entity the file belongs to (e.g. garage.write for a logo)."
     },
@@ -93,6 +97,10 @@
     {
       "name": "NotificationService",
       "description": "NotificationService serves the garage's e-mail settings and delivery log\n(Release 10.1). The e-mails themselves are sent by consuming events, and\nthe customer's opt-out page and the provider's webhook are plain HTTP\nroutes, not RPCs."
+    },
+    {
+      "name": "ContactRequestService",
+      "description": "ContactRequestService lets platform staff answer the contact requests of\nthe public website (G-34). Every change is in the platform audit log."
     },
     {
       "name": "PlatformStaffService",
@@ -251,6 +259,116 @@
           }
         ],
         "tags": ["PlatformStaffService"]
+      }
+    },
+    "/api/v1/admin/contact-requests": {
+      "get": {
+        "summary": "Lists the requests, newest first. Needs PLATFORM_PERMISSION_CONTACT_REQUEST_READ.",
+        "operationId": "ContactRequestService_ListContactRequests",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1ListContactRequestsResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "status",
+            "description": "Unspecified lists every status.\n\n - CONTACT_REQUEST_STATUS_NEW: Not answered yet.\n - CONTACT_REQUEST_STATUS_HANDLED: Support answered it.",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["CONTACT_REQUEST_STATUS_NEW", "CONTACT_REQUEST_STATUS_HANDLED"]
+            }
+          },
+          {
+            "name": "page",
+            "description": "1-based; 0 is the first page.",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "description": "Default 20, at most 100.",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "tags": ["ContactRequestService"]
+      }
+    },
+    "/api/v1/admin/contact-requests/{contactRequestId}": {
+      "patch": {
+        "summary": "Sets a request's status and note. Needs PLATFORM_PERMISSION_CONTACT_REQUEST_WRITE.",
+        "operationId": "ContactRequestService_UpdateContactRequest",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1ContactRequest"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "contactRequestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactRequestServiceUpdateContactRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "tags": ["ContactRequestService"]
       }
     },
     "/api/v1/admin/garages": {
@@ -712,7 +830,7 @@
     },
     "/api/v1/admin/plans/{planId}": {
       "patch": {
-        "summary": "Edits a plan. While a subscription uses the plan its commercial terms are\nlocked: price, currency, billing cycle, limits, counted transaction kinds\nand features cannot change (PLAN_HAS_SUBSCRIBERS); a change of terms is a\nnew plan. The name, description, visibility, availability and order stay\neditable, and so does everything on the \"trial\" plan, which every owner\nstarts on. Sending a term back unchanged is not a change.",
+        "summary": "Edits a plan. While a subscription uses the plan its commercial terms are\nlocked: price, currency, billing cycle, limits, counted transaction kinds\nand excluded features cannot change (PLAN_HAS_SUBSCRIBERS); a change of\nterms is a new plan. The name, description, visibility, availability and order stay\neditable, and so does everything on the \"trial\" plan, which every owner\nstarts on. Sending a term back unchanged is not a change.",
         "operationId": "LicenseAdminService_UpdatePlan",
         "responses": {
           "200": {
@@ -4069,6 +4187,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentServicePrintGoodsReceiptPdfBody"
+              }
+            }
+          },
+          "required": true
+        },
         "tags": ["DocumentService"]
       }
     },
@@ -5275,6 +5403,55 @@
         "tags": ["CatalogueService"]
       }
     },
+    "/api/v1/garages/{garageId}/part-labels:print": {
+      "post": {
+        "summary": "FR-INV-13 (Release 13.0): barcode labels of parts as ESC/POS for a raw\nlabel printer: name, SKU and a Code 128 barcode of the entry's unit (see\nPartLabelCopies.unit_id; a packaging unit's name is printed too). Needs\nthe permission that reads parts; nothing is logged. Another paper,\ncopies outside 1 to 100, the same part and unit twice, more than 50\nentries or 300 labels, a unit that is not the part's or has no barcode,\nand a code that is not ASCII or too long for a readable barcode are\nrefused (INVALID_ARGUMENT); a part the garage does not have is\nNOT_FOUND.",
+        "operationId": "DocumentService_PrintPartLabels",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiHttpBody"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentServicePrintPartLabelsBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "tags": ["DocumentService"]
+      }
+    },
     "/api/v1/garages/{garageId}/parts": {
       "get": {
         "operationId": "CatalogueService_ListParts",
@@ -6189,6 +6366,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentServicePrintPaymentOutVoucherPdfBody"
+              }
+            }
+          },
+          "required": true
+        },
         "tags": ["DocumentService"]
       }
     },
@@ -6249,6 +6436,282 @@
         "tags": ["PayableService"]
       }
     },
+    "/api/v1/garages/{garageId}/print-agents": {
+      "get": {
+        "summary": "FR-DOC-08 (Release 13.1): the garage's print agents, by name, with the\nprinters each last reported and whether it is connected. Needs\nmembership of the garage.",
+        "operationId": "DocumentService_ListPrintAgents",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1ListPrintAgentsResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": ["DocumentService"]
+      },
+      "post": {
+        "summary": "FR-DOC-08: adds a print agent and returns its pairing code. Needs the\npermission that edits the garage profile. An invalid or duplicate name\nand an 11th agent are refused (INVALID_ARGUMENT).",
+        "operationId": "DocumentService_CreatePrintAgent",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1CreatePrintAgentResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1PrintAgent"
+              }
+            }
+          },
+          "required": true
+        },
+        "tags": ["DocumentService"]
+      }
+    },
+    "/api/v1/garages/{garageId}/print-agents/{agentId}": {
+      "delete": {
+        "summary": "FR-DOC-08: removes an agent: its key stops working at once, its\nconnection is closed, and its printers and print jobs are removed. Needs\nthe permission that edits the garage profile.",
+        "operationId": "DocumentService_DeletePrintAgent",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1DeletePrintAgentResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "agentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": ["DocumentService"]
+      }
+    },
+    "/api/v1/garages/{garageId}/print-agents/{agentId}/pairing-code": {
+      "post": {
+        "summary": "FR-DOC-08: a new pairing code for an agent, to pair it again (a new PC,\na reinstall). Its key stops working at once and its connection is\nclosed; its printers are kept. The agent then reads paired false, with\nthe new code's pairing_expires_at. Needs the permission that edits the\ngarage profile.",
+        "operationId": "DocumentService_IssuePrintAgentPairingCode",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1CreatePrintAgentResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "agentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": ["DocumentService"]
+      }
+    },
+    "/api/v1/garages/{garageId}/print-jobs": {
+      "post": {
+        "summary": "FR-DOC-08: prints a document on an AGENT printer without a dialog. The\nserver renders it for the printer's paper (ESC/POS on a roll or label, a\nPDF on its page size or the garage's setting) with the rules of the print\nendpoints (template version, copy mark, print log; labels are not\nlogged), and queues it for the agent, which prints it when it is\nconnected. Needs the permission of the document (that of its print\nendpoint; a test page: membership) and an Idempotency-Key header: a\nretry with the same key answers the same job instead of printing twice.\nThe job keeps the printer's PC printer and paper as they were: deleting\nor changing the printer later does not stop a queued job. A printer of\nanother protocol, a document the printer's paper has no template for,\nand a missing document field are refused (INVALID_ARGUMENT).",
+        "operationId": "DocumentService_CreatePrintJob",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1PrintJob"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentServiceCreatePrintJobBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "tags": ["DocumentService"]
+      }
+    },
+    "/api/v1/garages/{garageId}/print-jobs/{jobId}": {
+      "get": {
+        "summary": "FR-DOC-08: a print job, to follow it until it is printed, failed or\nexpired. Needs membership of the garage. A job of a removed agent, or\nolder than a week, is NOT_FOUND.",
+        "operationId": "DocumentService_GetPrintJob",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1PrintJob"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": ["DocumentService"]
+      }
+    },
     "/api/v1/garages/{garageId}/print-settings": {
       "get": {
         "summary": "FR-DOC-04, FR-DOC-05 (Release 10.0): the garage's print choice for each\ndocument type, defaults filled in. Needs membership of the garage.",
@@ -6290,7 +6753,7 @@
     },
     "/api/v1/garages/{garageId}/print-settings/{documentType}": {
       "put": {
-        "summary": "FR-DOC-04 (Release 10.0): replaces the paper size and the copy mark of\none document type; an omitted copy_mark means false, and the type is the\none in the path. An unspecified document type or paper size, and a size\nthe type has no template for, are refused (INVALID_ARGUMENT).",
+        "summary": "FR-DOC-04 (Release 10.0): replaces the paper size and the copy mark of\none document type; an omitted copy_mark means false, and the type is the\none in the path. An unspecified document type, PART_LABEL, an\nunspecified paper size, a roll or a label, and a size the type has no\ntemplate for are refused (INVALID_ARGUMENT).",
         "operationId": "DocumentService_UpdatePrintSetting",
         "responses": {
           "200": {
@@ -6337,7 +6800,8 @@
                 "DOCUMENT_TYPE_GOODS_RECEIPT",
                 "DOCUMENT_TYPE_STOCK_ISSUE",
                 "DOCUMENT_TYPE_PAYMENT_OUT_VOUCHER",
-                "DOCUMENT_TYPE_PURCHASE_ORDER"
+                "DOCUMENT_TYPE_PURCHASE_ORDER",
+                "DOCUMENT_TYPE_PART_LABEL"
               ]
             }
           }
@@ -6352,6 +6816,597 @@
           },
           "required": true
         },
+        "tags": ["DocumentService"]
+      }
+    },
+    "/api/v1/garages/{garageId}/print-templates": {
+      "get": {
+        "summary": "FR-DOC-09 (Release 13.2): the garage's own templates. Needs membership.",
+        "operationId": "DocumentService_ListPrintTemplates",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1ListPrintTemplatesResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": ["DocumentService"]
+      },
+      "post": {
+        "summary": "FR-DOC-09: starts a template of a document type and paper size from a\nlayout (GetDefaultPrintLayout gives one close to the built-in template);\nit prints nothing until published. Needs the permission that edits the\ngarage profile. A second template of the same type and size is refused\n(ALREADY_EXISTS); a size or type without templates and an invalid layout\nare refused (INVALID_ARGUMENT).",
+        "operationId": "DocumentService_CreatePrintTemplate",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1PrintTemplate"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1PrintTemplate"
+              }
+            }
+          },
+          "required": true
+        },
+        "tags": ["DocumentService"]
+      }
+    },
+    "/api/v1/garages/{garageId}/print-templates/{templateId}": {
+      "put": {
+        "summary": "FR-DOC-09: replaces the name and the draft; the last save wins. Needs the\npermission that edits the garage profile.",
+        "operationId": "DocumentService_UpdatePrintTemplate",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1PrintTemplate"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "templateId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1PrintTemplate"
+              }
+            }
+          },
+          "description": "Replaces the name and the draft. The document type and paper size are\nignored: a template keeps its own.",
+          "required": true
+        },
+        "tags": ["DocumentService"]
+      }
+    },
+    "/api/v1/garages/{garageId}/print-templates/{templateId}:publish": {
+      "post": {
+        "summary": "FR-DOC-09: publishes the saved draft as a new immutable version (the\nnewest one again when the draft has not changed), which new prints and\nexports of the type on that paper use from then on. Needs the permission\nthat edits the garage profile.",
+        "operationId": "DocumentService_PublishPrintTemplate",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1PrintTemplate"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "templateId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": ["DocumentService"]
+      }
+    },
+    "/api/v1/garages/{garageId}/print-templates/{templateId}:reset": {
+      "post": {
+        "summary": "FR-DOC-09: restores the built-in template for new prints; the versions\nare kept for the documents printed with them, and the draft stays to\npublish again. Needs the permission that edits the garage profile.",
+        "operationId": "DocumentService_ResetPrintTemplate",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1PrintTemplate"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "templateId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": ["DocumentService"]
+      }
+    },
+    "/api/v1/garages/{garageId}/print-templates:default": {
+      "get": {
+        "summary": "FR-DOC-09: a layout close to the built-in template of a document type on\na paper size, to start from. Needs membership.",
+        "operationId": "DocumentService_GetDefaultPrintLayout",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1PrintLayout"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "documentType",
+            "description": " - DOCUMENT_TYPE_PAYMENT_OUT_VOUCHER: Release 11.0 (FR-BIL-07): the payment-out voucher (phiếu chi).\n - DOCUMENT_TYPE_PURCHASE_ORDER: Release 11.0 (FR-INV-16): the purchase order.\n - DOCUMENT_TYPE_PART_LABEL: Release 13.0 (FR-INV-13): a part's barcode label. It has no print\nsetting and no print log; it is only a printer's default document type.",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "DOCUMENT_TYPE_QUOTE",
+                "DOCUMENT_TYPE_REPAIR_ORDER",
+                "DOCUMENT_TYPE_SETTLEMENT",
+                "DOCUMENT_TYPE_PAYMENT_VOUCHER",
+                "DOCUMENT_TYPE_GOODS_RECEIPT",
+                "DOCUMENT_TYPE_STOCK_ISSUE",
+                "DOCUMENT_TYPE_PAYMENT_OUT_VOUCHER",
+                "DOCUMENT_TYPE_PURCHASE_ORDER",
+                "DOCUMENT_TYPE_PART_LABEL"
+              ]
+            }
+          },
+          {
+            "name": "paperSize",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": ["PAPER_SIZE_A4", "PAPER_SIZE_A5", "PAPER_SIZE_K80", "PAPER_SIZE_K57", "PAPER_SIZE_LABEL_50X30"]
+            }
+          }
+        ],
+        "tags": ["DocumentService"]
+      }
+    },
+    "/api/v1/garages/{garageId}/print-templates:preview": {
+      "post": {
+        "summary": "FR-DOC-09: renders a layout with sample data and the garage's letterhead,\nexactly as it would print: a PDF for A4 and A5, a PNG of the roll for K80\nand K57. Nothing is stored or logged. Needs membership.",
+        "operationId": "DocumentService_PreviewPrintTemplate",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiHttpBody"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentServicePreviewPrintTemplateBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "tags": ["DocumentService"]
+      }
+    },
+    "/api/v1/garages/{garageId}/printers": {
+      "get": {
+        "summary": "FR-DOC-07 (Release 13.0): the garage's network printers, by name. Needs\nmembership of the garage.",
+        "operationId": "DocumentService_ListPrinters",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1ListPrintersResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": ["DocumentService"]
+      },
+      "post": {
+        "summary": "FR-DOC-07: saves a printer. Needs the permission that edits the garage\nprofile. An invalid field, a duplicate name, a document type the\nprinter cannot take, and a 21st printer are refused (INVALID_ARGUMENT).",
+        "operationId": "DocumentService_CreatePrinter",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1Printer"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1Printer"
+              }
+            }
+          },
+          "required": true
+        },
+        "tags": ["DocumentService"]
+      }
+    },
+    "/api/v1/garages/{garageId}/printers/{printerId}": {
+      "delete": {
+        "summary": "FR-DOC-07: removes a printer.",
+        "operationId": "DocumentService_DeletePrinter",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1DeletePrinterResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "printerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": ["DocumentService"]
+      },
+      "put": {
+        "summary": "FR-DOC-07: replaces a printer, with the rules of CreatePrinter.",
+        "operationId": "DocumentService_UpdatePrinter",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1Printer"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "printerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1Printer"
+              }
+            }
+          },
+          "description": "Replaces every field but the id and the times.",
+          "required": true
+        },
+        "tags": ["DocumentService"]
+      }
+    },
+    "/api/v1/garages/{garageId}/printers/{printerId}/test-page:print": {
+      "post": {
+        "summary": "FR-DOC-07: a test page for the printer, in its language: ESC/POS on its\nroll or label for a raw printer, a PDF on its page size (A4 when it has\nnone) for an IPP printer. For an AGENT printer it answers the bytes for\nits paper the same way; the clients print one through CreatePrintJob\nwith test_page. The client\nsends it to the printer from the device it tests. Needs membership of\nthe garage; nothing is logged.",
+        "operationId": "DocumentService_PrintPrinterTestPage",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiHttpBody"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "printerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "tags": ["DocumentService"]
       }
     },
@@ -6666,6 +7721,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentServicePrintPurchaseOrderPdfBody"
+              }
+            }
+          },
+          "required": true
+        },
         "tags": ["DocumentService"]
       }
     },
@@ -7284,6 +8349,63 @@
         "tags": ["QuoteService"]
       }
     },
+    "/api/v1/garages/{garageId}/quotes/{quoteId}/escpos:print": {
+      "post": {
+        "summary": "FR-DOC-06 (Release 13.0): the quote on a K80 or K57 roll, as ESC/POS\n(application/octet-stream) for the client to send to a raw printer.\nSame rules as PrintQuotePdf with the roll as the paper size: the\ntemplate version is the one of the document's first print on that roll\n(a version is pinned per paper size), the copy mark goes on a reprint\nafter a print on any paper when the copy_mark of the document type's\nPrintSetting is on, and the print is logged. A page size or a\nlabel is refused (INVALID_ARGUMENT). Needs quote.read.",
+        "operationId": "DocumentService_PrintQuoteEscPos",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiHttpBody"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "quoteId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentServicePrintQuoteEscPosBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "tags": ["DocumentService"]
+      }
+    },
     "/api/v1/garages/{garageId}/quotes/{quoteId}/lines:fromJob": {
       "post": {
         "summary": "Adds a job's lines to a draft quote (FR-CAT-06): one labor line at the\njob's labor price, then one part line per suggested part at the part's\nsale price in the suggested unit. A deactivated job is refused; a\nsuggestion whose part is deactivated is skipped. The lines are\nappended, count against the 100-line limit, and stay editable.",
@@ -7390,7 +8512,7 @@
     },
     "/api/v1/garages/{garageId}/quotes/{quoteId}/pdf:print": {
       "post": {
-        "summary": "FR-DOC-05 (Release 10.0): the Print* RPCs render like the matching\nExport*Pdf RPC (the garage's paper size, the template version of the\ndocument's first print), add the copy mark of a reprint when the garage\nturned it on, and write the print log. Each needs the permission of the\ndata it renders.",
+        "summary": "FR-DOC-05 (Release 10.0): the Print* RPCs render like the matching\nExport*Pdf RPC (the request's paper_size, the page size of the client's\nprinter, else the garage's print setting; the template version of\nthe document's first print on that paper size, the newest version for a\nsize it was never printed on), add the copy mark of a\nreprint (after a print on any paper) when the garage turned it on, and\nwrite the print log. Each needs the permission of the\ndata it renders.",
         "operationId": "DocumentService_PrintQuotePdf",
         "responses": {
           "200": {
@@ -7432,6 +8554,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentServicePrintQuotePdfBody"
+              }
+            }
+          },
+          "required": true
+        },
         "tags": ["DocumentService"]
       }
     },
@@ -8384,6 +9516,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentServicePrintRepairOrderPdfBody"
+              }
+            }
+          },
+          "required": true
+        },
         "tags": ["DocumentService"]
       }
     },
@@ -8571,6 +9713,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentServicePrintStockIssuePdfBody"
+              }
+            }
+          },
+          "required": true
+        },
         "tags": ["DocumentService"]
       }
     },
@@ -9721,6 +10873,71 @@
         "tags": ["SettlementService"]
       }
     },
+    "/api/v1/garages/{garageId}/settlements/{settlementId}/payments/{paymentId}/voucher-escpos:print": {
+      "post": {
+        "summary": "FR-DOC-06: the payment voucher on a K80 or K57 roll, as ESC/POS, with\nthe rules of PrintQuoteEscPos (version per roll, copy mark, print log).\nNeeds billing.read.",
+        "operationId": "DocumentService_PrintPaymentVoucherEscPos",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiHttpBody"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "settlementId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "paymentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentServicePrintPaymentVoucherEscPosBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "tags": ["DocumentService"]
+      }
+    },
     "/api/v1/garages/{garageId}/settlements/{settlementId}/payments/{paymentId}/voucher-pdf": {
       "get": {
         "summary": "FR-BIL-05: one payment voucher (phiếu thu) as a PDF in the 01-TT\nlayout: the garage's legal header, amount in figures and words, and\nsignature blocks.",
@@ -9827,6 +11044,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentServicePrintPaymentVoucherPdfBody"
+              }
+            }
+          },
+          "required": true
+        },
         "tags": ["DocumentService"]
       }
     },
@@ -9985,6 +11212,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentServicePrintSettlementReceiptPdfBody"
+              }
+            }
+          },
+          "required": true
+        },
         "tags": ["DocumentService"]
       }
     },
@@ -14369,6 +15606,45 @@
         "tags": ["PublicDataRequestService"]
       }
     },
+    "/api/v1/public/print-agents:pair": {
+      "post": {
+        "summary": "Exchanges a pairing code for the agent's key. A wrong, used or expired\ncode is refused (NOT_FOUND).",
+        "operationId": "PrintAgentService_PairPrintAgent",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1PairPrintAgentResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1PairPrintAgentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "tags": ["PrintAgentService"]
+      }
+    },
     "/api/v1/public/quotes/{token}": {
       "get": {
         "operationId": "PublicQuoteService_GetPublicQuote",
@@ -14850,6 +16126,19 @@
           }
         }
       },
+      "ContactRequestServiceUpdateContactRequestBody": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/v1ContactRequestStatus"
+          },
+          "note": {
+            "type": "string",
+            "description": "Replaces the note when set; empty clears it, absent keeps it. At most\n1,000 characters."
+          }
+        },
+        "required": ["status"]
+      },
       "CustomerLinkServiceConfirmCustomerUserLinkBody": {
         "type": "object",
         "properties": {
@@ -14903,6 +16192,161 @@
           }
         },
         "required": ["type"]
+      },
+      "DocumentServiceCreatePrintJobBody": {
+        "type": "object",
+        "properties": {
+          "printerId": {
+            "type": "string",
+            "description": "An AGENT printer of the garage, in the JSON body."
+          },
+          "quoteId": {
+            "type": "string"
+          },
+          "repairOrderId": {
+            "type": "string"
+          },
+          "settlementId": {
+            "type": "string",
+            "description": "The settlement receipt of this settlement."
+          },
+          "paymentVoucher": {
+            "$ref": "#/components/schemas/v1PrintJobPaymentVoucher"
+          },
+          "goodsReceiptId": {
+            "type": "string"
+          },
+          "stockIssueRepairOrderId": {
+            "type": "string",
+            "description": "The stock issue of this repair order."
+          },
+          "paymentOutVoucherId": {
+            "type": "string"
+          },
+          "purchaseOrderId": {
+            "type": "string"
+          },
+          "partLabels": {
+            "$ref": "#/components/schemas/v1PrintJobPartLabels"
+          },
+          "testPage": {
+            "$ref": "#/components/schemas/v1PrintJobTestPage"
+          }
+        },
+        "required": ["printerId"]
+      },
+      "DocumentServicePreviewPrintTemplateBody": {
+        "type": "object",
+        "properties": {
+          "documentType": {
+            "$ref": "#/components/schemas/v1DocumentType"
+          },
+          "paperSize": {
+            "$ref": "#/components/schemas/v1PaperSize"
+          },
+          "layout": {
+            "$ref": "#/components/schemas/v1PrintLayout"
+          }
+        },
+        "required": ["documentType", "paperSize", "layout"]
+      },
+      "DocumentServicePrintGoodsReceiptPdfBody": {
+        "type": "object",
+        "properties": {
+          "paperSize": {
+            "$ref": "#/components/schemas/v1PaperSize"
+          }
+        }
+      },
+      "DocumentServicePrintPartLabelsBody": {
+        "type": "object",
+        "properties": {
+          "paperSize": {
+            "$ref": "#/components/schemas/v1PaperSize"
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/v1PartLabelCopies"
+            },
+            "description": "1 to 50 entries, each (part, unit) pair at most once (unset, empty and\nthe base unit's id are one unit), at most 300 labels in all. A client printing the labels of a\ngoods receipt fills them from its lines."
+          }
+        },
+        "required": ["paperSize", "parts"]
+      },
+      "DocumentServicePrintPaymentOutVoucherPdfBody": {
+        "type": "object",
+        "properties": {
+          "paperSize": {
+            "$ref": "#/components/schemas/v1PaperSize"
+          }
+        }
+      },
+      "DocumentServicePrintPaymentVoucherEscPosBody": {
+        "type": "object",
+        "properties": {
+          "paperSize": {
+            "$ref": "#/components/schemas/v1PaperSize"
+          }
+        },
+        "required": ["paperSize"]
+      },
+      "DocumentServicePrintPaymentVoucherPdfBody": {
+        "type": "object",
+        "properties": {
+          "paperSize": {
+            "$ref": "#/components/schemas/v1PaperSize"
+          }
+        }
+      },
+      "DocumentServicePrintPurchaseOrderPdfBody": {
+        "type": "object",
+        "properties": {
+          "paperSize": {
+            "$ref": "#/components/schemas/v1PaperSize"
+          }
+        }
+      },
+      "DocumentServicePrintQuoteEscPosBody": {
+        "type": "object",
+        "properties": {
+          "paperSize": {
+            "$ref": "#/components/schemas/v1PaperSize"
+          }
+        },
+        "required": ["paperSize"]
+      },
+      "DocumentServicePrintQuotePdfBody": {
+        "type": "object",
+        "properties": {
+          "paperSize": {
+            "$ref": "#/components/schemas/v1PaperSize"
+          }
+        }
+      },
+      "DocumentServicePrintRepairOrderPdfBody": {
+        "type": "object",
+        "properties": {
+          "paperSize": {
+            "$ref": "#/components/schemas/v1PaperSize"
+          }
+        }
+      },
+      "DocumentServicePrintSettlementReceiptPdfBody": {
+        "type": "object",
+        "properties": {
+          "paperSize": {
+            "$ref": "#/components/schemas/v1PaperSize"
+          }
+        }
+      },
+      "DocumentServicePrintStockIssuePdfBody": {
+        "type": "object",
+        "properties": {
+          "paperSize": {
+            "$ref": "#/components/schemas/v1PaperSize"
+          }
+        }
       },
       "DocumentServiceUpdatePrintSettingBody": {
         "type": "object",
@@ -15397,11 +16841,11 @@
         "properties": {
           "@type": {
             "type": "string",
-            "description": "A URL/resource name that uniquely identifies the type of the serialized\nprotocol buffer message. This string must contain at least\none \"/\" character. The last segment of the URL's path must represent\nthe fully qualified name of the type (as in\n`path/google.protobuf.Duration`). The name should be in a canonical form\n(e.g., leading \".\" is not accepted).\n\nIn practice, teams usually precompile into the binary all types that they\nexpect it to use in the context of Any. However, for URLs which use the\nscheme `http`, `https`, or no scheme, one can optionally set up a type\nserver that maps type URLs to message definitions as follows:\n\n* If no scheme is provided, `https` is assumed.\n* An HTTP GET on the URL must yield a [google.protobuf.Type][]\n  value in binary format, or produce an error.\n* Applications are allowed to cache lookup results based on the\n  URL, or have them precompiled into a binary to avoid any\n  lookup. Therefore, binary compatibility needs to be preserved\n  on changes to types. (Use versioned type names to manage\n  breaking changes.)\n\nNote: this functionality is not currently available in the official\nprotobuf release, and it is not used for type URLs beginning with\ntype.googleapis.com. As of May 2023, there are no widely used type server\nimplementations and no plans to implement one.\n\nSchemes other than `http`, `https` (or the empty scheme) might be\nused with implementation specific semantics."
+            "description": "Identifies the type of the serialized Protobuf message with a URI reference\nconsisting of a prefix ending in a slash and the fully-qualified type name.\n\nExample: type.googleapis.com/google.protobuf.StringValue\n\nThis string must contain at least one `/` character, and the content after\nthe last `/` must be the fully-qualified name of the type in canonical\nform, without a leading dot. Do not write a scheme on these URI references\nso that clients do not attempt to contact them.\n\nThe prefix is arbitrary and Protobuf implementations are expected to\nsimply strip off everything up to and including the last `/` to identify\nthe type. `type.googleapis.com/` is a common default prefix that some\nlegacy implementations require. This prefix does not indicate the origin of\nthe type, and URIs containing it are not expected to respond to any\nrequests.\n\nAll type URL strings must be legal URI references with the additional\nrestriction (for the text format) that the content of the reference\nmust consist only of alphanumeric characters, percent-encoded escapes, and\ncharacters in the following set (not including the outer backticks):\n`/-.~_!$&()*+,;=`. Despite our allowing percent encodings, implementations\nshould not unescape them to prevent confusion with existing parsers. For\nexample, `type.googleapis.com%2FFoo` should be rejected.\n\nIn the original design of `Any`, the possibility of launching a type\nresolution service at these type URLs was considered but Protobuf never\nimplemented one and considers contacting these URLs to be problematic and\na potential security issue. Do not attempt to contact type URLs."
           }
         },
         "additionalProperties": {},
-        "description": "`Any` contains an arbitrary serialized protocol buffer message along with a\nURL that describes the type of the serialized message.\n\nProtobuf library provides support to pack/unpack Any values in the form\nof utility functions or additional generated methods of the Any type.\n\nExample 1: Pack and unpack a message in C++.\n\n    Foo foo = ...;\n    Any any;\n    any.PackFrom(foo);\n    ...\n    if (any.UnpackTo(&foo)) {\n      ...\n    }\n\nExample 2: Pack and unpack a message in Java.\n\n    Foo foo = ...;\n    Any any = Any.pack(foo);\n    ...\n    if (any.is(Foo.class)) {\n      foo = any.unpack(Foo.class);\n    }\n    // or ...\n    if (any.isSameTypeAs(Foo.getDefaultInstance())) {\n      foo = any.unpack(Foo.getDefaultInstance());\n    }\n\n Example 3: Pack and unpack a message in Python.\n\n    foo = Foo(...)\n    any = Any()\n    any.Pack(foo)\n    ...\n    if any.Is(Foo.DESCRIPTOR):\n      any.Unpack(foo)\n      ...\n\n Example 4: Pack and unpack a message in Go\n\n     foo := &pb.Foo{...}\n     any, err := anypb.New(foo)\n     if err != nil {\n       ...\n     }\n     ...\n     foo := &pb.Foo{}\n     if err := any.UnmarshalTo(foo); err != nil {\n       ...\n     }\n\nThe pack methods provided by protobuf library will by default use\n'type.googleapis.com/full.type.name' as the type URL and the unpack\nmethods only use the fully qualified type name after the last '/'\nin the type URL, for example \"foo.bar.com/x/y.z\" will yield type\nname \"y.z\".\n\nJSON\n====\nThe JSON representation of an `Any` value uses the regular\nrepresentation of the deserialized, embedded message, with an\nadditional field `@type` which contains the type URL. Example:\n\n    package google.profile;\n    message Person {\n      string first_name = 1;\n      string last_name = 2;\n    }\n\n    {\n      \"@type\": \"type.googleapis.com/google.profile.Person\",\n      \"firstName\": <string>,\n      \"lastName\": <string>\n    }\n\nIf the embedded message type is well-known and has a custom JSON\nrepresentation, that representation will be embedded adding a field\n`value` which holds the custom JSON in addition to the `@type`\nfield. Example (for message [google.protobuf.Duration][]):\n\n    {\n      \"@type\": \"type.googleapis.com/google.protobuf.Duration\",\n      \"value\": \"1.212s\"\n    }"
+        "description": "`Any` contains an arbitrary serialized protocol buffer message along with a\nURL that describes the type of the serialized message.\n\nIn its binary encoding, an `Any` is an ordinary message; but in other wire\nforms like JSON, it has a special encoding. The format of the type URL is\ndescribed on the `type_url` field.\n\nProtobuf APIs provide utilities to interact with `Any` values:\n\n- A 'pack' operation accepts a message and constructs a generic `Any` wrapper\n  around it.\n- An 'unpack' operation reads the content of an `Any` message, either into an\n  existing message or a new one. Unpack operations must check the type of the\n  value they unpack against the declared `type_url`.\n- An 'is' operation decides whether an `Any` contains a message of the given\n  type, i.e. whether it can 'unpack' that type.\n\nThe JSON format representation of an `Any` follows one of these cases:\n\n- For types without special-cased JSON encodings, the JSON format\n  representation of the `Any` is the same as that of the message, with an\n  additional `@type` field which contains the type URL.\n- For types with special-cased JSON encodings (typically called 'well-known'\n  types, listed in https://protobuf.dev/programming-guides/json/#any), the\n  JSON format representation has a key `@type` which contains the type URL\n  and a key `value` which contains the JSON-serialized value.\n\nThe text format representation of an `Any` is like a message with one field\nwhose name is the type URL in brackets. For example, an `Any` containing a\n`foo.Bar` message may be written `[type.googleapis.com/foo.Bar] { a: 2 }`."
       },
       "typeDayOfWeek": {
         "type": "string",
@@ -15806,6 +17250,75 @@
           }
         }
       },
+      "v1ContactRequest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "readOnly": true
+          },
+          "name": {
+            "type": "string",
+            "readOnly": true
+          },
+          "garageName": {
+            "type": "string",
+            "readOnly": true
+          },
+          "phone": {
+            "type": "string",
+            "readOnly": true
+          },
+          "email": {
+            "type": "string",
+            "readOnly": true
+          },
+          "message": {
+            "type": "string",
+            "readOnly": true
+          },
+          "locale": {
+            "type": "string",
+            "description": "\"vi\" or \"en\": the language of the page it was sent from.",
+            "readOnly": true
+          },
+          "status": {
+            "$ref": "#/components/schemas/v1ContactRequestStatus"
+          },
+          "note": {
+            "type": "string",
+            "description": "Support's note on how it was handled, at most 1,000 characters.",
+            "readOnly": true
+          },
+          "updatedByName": {
+            "type": "string",
+            "description": "Who last changed the status or the note, and when; empty until a member\nof staff changes one. The platform audit log has every change.",
+            "readOnly": true
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "deleteAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it will be deleted: 12 months after created_at.",
+            "readOnly": true
+          }
+        },
+        "description": "ContactRequest is a contact or demo request sent from the public website\n(FR-WEB-02). It is kept 12 months from when it was sent, then deleted\n(CS-05)."
+      },
+      "v1ContactRequestStatus": {
+        "type": "string",
+        "enum": ["CONTACT_REQUEST_STATUS_NEW", "CONTACT_REQUEST_STATUS_HANDLED"],
+        "description": " - CONTACT_REQUEST_STATUS_NEW: Not answered yet.\n - CONTACT_REQUEST_STATUS_HANDLED: Support answered it."
+      },
       "v1ConvertQuoteResponse": {
         "type": "object",
         "properties": {
@@ -15954,6 +17467,19 @@
             "$ref": "#/components/schemas/v1PlatformRole"
           }
         }
+      },
+      "v1CreatePrintAgentResponse": {
+        "type": "object",
+        "properties": {
+          "agent": {
+            "$ref": "#/components/schemas/v1PrintAgent"
+          },
+          "pairingCode": {
+            "type": "string",
+            "description": "Shown once: 8 letters and digits as XXXX-XXXX, for the agent's setup\non the PC (PairPrintAgent); single use, valid for 15 minutes."
+          }
+        },
+        "description": "CreatePrintAgentResponse is an agent with a new pairing code."
       },
       "v1CreatePurchaseOrdersFromLowStockResponse": {
         "type": "object",
@@ -16473,6 +17999,12 @@
       "v1DeletePlatformRoleResponse": {
         "type": "object"
       },
+      "v1DeletePrintAgentResponse": {
+        "type": "object"
+      },
+      "v1DeletePrinterResponse": {
+        "type": "object"
+      },
       "v1DeleteQuoteResponse": {
         "type": "object"
       },
@@ -16548,9 +18080,10 @@
           "DOCUMENT_TYPE_GOODS_RECEIPT",
           "DOCUMENT_TYPE_STOCK_ISSUE",
           "DOCUMENT_TYPE_PAYMENT_OUT_VOUCHER",
-          "DOCUMENT_TYPE_PURCHASE_ORDER"
+          "DOCUMENT_TYPE_PURCHASE_ORDER",
+          "DOCUMENT_TYPE_PART_LABEL"
         ],
-        "description": "DocumentType is a document a garage can print (FR-DOC-04).\n\n - DOCUMENT_TYPE_PAYMENT_OUT_VOUCHER: Release 11.0 (FR-BIL-07): the payment-out voucher (phiếu chi).\n - DOCUMENT_TYPE_PURCHASE_ORDER: Release 11.0 (FR-INV-16): the purchase order."
+        "description": "DocumentType is a document a garage can print (FR-DOC-04).\n\n - DOCUMENT_TYPE_PAYMENT_OUT_VOUCHER: Release 11.0 (FR-BIL-07): the payment-out voucher (phiếu chi).\n - DOCUMENT_TYPE_PURCHASE_ORDER: Release 11.0 (FR-INV-16): the purchase order.\n - DOCUMENT_TYPE_PART_LABEL: Release 13.0 (FR-INV-13): a part's barcode label. It has no print\nsetting and no print log; it is only a printer's default document type."
       },
       "v1EndSupportGrantResponse": {
         "type": "object",
@@ -16592,7 +18125,8 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/v1Feature"
-            }
+            },
+            "description": "The features the garage's plan includes (catalogue values only)."
           },
           "limits": {
             "$ref": "#/components/schemas/v1PlanLimits"
@@ -16668,9 +18202,10 @@
           "FEATURE_INVENTORY",
           "FEATURE_BILLING",
           "FEATURE_DOCUMENTS",
-          "FEATURE_REPORTS"
+          "FEATURE_REPORTS",
+          "FEATURE_RECEIVABLES"
         ],
-        "description": "Feature is a module a plan may include."
+        "description": "Feature is a module a plan may exclude (release 12.1). Everything else a\ngarage needs is core and can never be excluded. A new value is included in\nevery existing plan.\n\n - FEATURE_CUSTOMERS: Core since 12.1: never returned, refused on write.\n - FEATURE_QUOTES: Core since 12.1: never returned, refused on write.\n - FEATURE_REPAIR_ORDERS: Core since 12.1: never returned, refused on write.\n - FEATURE_INVENTORY: Stock, goods receipts, counts, returns and purchase orders.\n - FEATURE_BILLING: Core since 12.1: never returned, refused on write.\n - FEATURE_DOCUMENTS: Core since 12.1: never returned, refused on write.\n - FEATURE_REPORTS: Revenue, technician and profit reports.\n - FEATURE_RECEIVABLES: Receivables and payables."
       },
       "v1File": {
         "type": "object",
@@ -17104,7 +18639,7 @@
             "items": {
               "$ref": "#/components/schemas/v1PrintSetting"
             },
-            "description": "One entry for each document type, defaults filled in."
+            "description": "One entry for each document type but PART_LABEL, defaults filled in."
           }
         }
       },
@@ -17815,6 +19350,33 @@
             "items": {
               "$ref": "#/components/schemas/v1Plan"
             }
+          },
+          "featureCatalogue": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/v1Feature"
+            },
+            "description": "Every excludable feature, in display order."
+          }
+        }
+      },
+      "v1ListContactRequestsResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/v1ContactRequest"
+            },
+            "description": "Newest first."
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/v1Pagination"
+          },
+          "newCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The requests still new, whatever the filter."
           }
         }
       },
@@ -18112,6 +19674,13 @@
               "$ref": "#/components/schemas/v1Plan"
             },
             "description": "Public, active plans, cheapest first."
+          },
+          "featureCatalogue": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/v1Feature"
+            },
+            "description": "Every excludable feature, in display order."
           }
         }
       },
@@ -18182,6 +19751,42 @@
             "items": {
               "$ref": "#/components/schemas/v1PlatformStaffMember"
             }
+          }
+        }
+      },
+      "v1ListPrintAgentsResponse": {
+        "type": "object",
+        "properties": {
+          "agents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/v1PrintAgent"
+            },
+            "description": "Every agent of the garage, by name; at most 10."
+          }
+        }
+      },
+      "v1ListPrintTemplatesResponse": {
+        "type": "object",
+        "properties": {
+          "templates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/v1PrintTemplate"
+            },
+            "description": "The garage's templates, by document type and paper size."
+          }
+        }
+      },
+      "v1ListPrintersResponse": {
+        "type": "object",
+        "properties": {
+          "printers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/v1Printer"
+            },
+            "description": "Every printer of the garage, by name; at most 20."
           }
         }
       },
@@ -18853,10 +20458,48 @@
         },
         "description": "Pagination describes the page returned by every List call (API\nSpecification Section 1.1): lists are requested with `page` (1-based,\ndefault 1) and `page_size` (default 20, max 100)."
       },
+      "v1PairPrintAgentRequest": {
+        "type": "object",
+        "properties": {
+          "pairingCode": {
+            "type": "string",
+            "description": "The code shown when the agent was created, with or without the dash and\nin any case."
+          },
+          "hostname": {
+            "type": "string",
+            "description": "The PC: its name, its operating system (\"windows/amd64\") and the\nagent's version, at most 253, 40 and 40 characters."
+          },
+          "os": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": ["pairingCode"]
+      },
+      "v1PairPrintAgentResponse": {
+        "type": "object",
+        "properties": {
+          "agentKey": {
+            "type": "string",
+            "description": "The agent's secret key, returned once: the agent keeps it and sends it\nas \"Authorization: Bearer <key>\" when it connects. VietGara stores only\nits hash."
+          },
+          "agentId": {
+            "type": "string"
+          },
+          "agentName": {
+            "type": "string"
+          },
+          "garageName": {
+            "type": "string"
+          }
+        }
+      },
       "v1PaperSize": {
         "type": "string",
-        "enum": ["PAPER_SIZE_A4", "PAPER_SIZE_A5"],
-        "description": "PaperSize is the paper a document prints on: A4 (210 x 297 mm) or A5\n(148 x 210 mm)."
+        "enum": ["PAPER_SIZE_A4", "PAPER_SIZE_A5", "PAPER_SIZE_K80", "PAPER_SIZE_K57", "PAPER_SIZE_LABEL_50X30"],
+        "description": "PaperSize is the paper a document prints on: A4 (210 x 297 mm) or A5\n(148 x 210 mm) for a PDF; since Release 13.0 also the thermal rolls K80\n(80 mm, 72 mm printed) and K57 (57 mm, 48 mm printed) and the 50 x 30 mm\nlabel. A print setting takes A4 or A5 only.\nEvery size has its own templates: a document is never scaled from one\nsize to another."
       },
       "v1Part": {
         "type": "object",
@@ -19015,6 +20658,25 @@
           }
         },
         "description": "PartImage is one image of a part (FR-CAT-04), a file of kind part_image."
+      },
+      "v1PartLabelCopies": {
+        "type": "object",
+        "properties": {
+          "partId": {
+            "type": "string"
+          },
+          "copies": {
+            "type": "integer",
+            "format": "int32",
+            "description": "1 to 100."
+          },
+          "unitId": {
+            "type": "string",
+            "description": "A packaging unit of the part (a case): the label carries that unit's\nfirst barcode (in the order of Part.barcodes) and its name, so a scan\ncounts a case. Unset, empty or the part's base unit is the base unit,\nwhose label carries the first of Part.barcodes with no unit_id, or the\nSKU when there is none. A packaging unit that is not the part's (or no\nlonger is), or that has no barcode, is refused\n(INVALID_ARGUMENT): the base unit's code on a case would count one."
+          }
+        },
+        "description": "PartLabelCopies is how many labels of one part, in one unit, to print.",
+        "required": ["partId", "copies"]
       },
       "v1PartSupplier": {
         "type": "object",
@@ -19283,7 +20945,9 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/v1Feature"
-            }
+            },
+            "description": "The features the plan includes: the feature catalogue minus\nexcluded_features. Output only; a request that sets it is refused with\nVALIDATION_ERROR (send excluded_features).",
+            "readOnly": true
           },
           "isPublic": {
             "type": "boolean",
@@ -19318,6 +20982,13 @@
               "$ref": "#/components/schemas/v1TransactionKind"
             },
             "description": "The document kinds that count against limits.max_transactions_per_day;\nother kinds are neither counted nor limited. Defaults to repair orders."
+          },
+          "excludedFeatures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/v1Feature"
+            },
+            "description": "The features the plan does not include. Empty (every feature) by default;\nthe \"trial\" plan cannot exclude any. A feature added later is included\nin the plan. On update, leaving \"excluded_features\" out of update_mask\nleaves it unchanged. Only catalogue values are accepted: unspecified and\nthe deprecated values are refused with VALIDATION_ERROR."
           }
         },
         "description": "Plan is a subscription offer (FR-LIC-05).",
@@ -19637,9 +21308,11 @@
           "PLATFORM_PERMISSION_PLATFORM_STAFF_WRITE",
           "PLATFORM_PERMISSION_SUPPORT_READ",
           "PLATFORM_PERMISSION_SUPPORT_WRITE",
-          "PLATFORM_PERMISSION_AUDIT_READ"
+          "PLATFORM_PERMISSION_AUDIT_READ",
+          "PLATFORM_PERMISSION_CONTACT_REQUEST_READ",
+          "PLATFORM_PERMISSION_CONTACT_REQUEST_WRITE"
         ],
-        "description": "PlatformPermission is one action a platform user may perform (FR-IAM-10).\nThe catalogue is fixed and grouped by module, like the garage catalogue,\nbut it is a separate scope: it has no garage. A write permission includes\nthe read permission of its module. A Platform Admin (configured in the\ndeployment) holds every permission; admin staff hold the union of the\nroles of their platform staff groups. Permissions are evaluated on every\nrequest from the database, so a removal applies at once.\n\n - PLATFORM_PERMISSION_PLAN_READ: Plans, and the platform payment details.\n - PLATFORM_PERMISSION_SUBSCRIPTION_READ: Subscriptions, payment requests and credit.\n - PLATFORM_PERMISSION_STATS_READ: Platform dashboards (Phase 14).\n - PLATFORM_PERMISSION_GARAGE_DIRECTORY_READ: Names and owners of garages, no business data.\n - PLATFORM_PERMISSION_USER_READ: Look up a user; never password or token data.\n - PLATFORM_PERMISSION_PLATFORM_STAFF_READ: Platform roles, groups, staff and invitations.\n - PLATFORM_PERMISSION_SUPPORT_READ: Open and use support grants (Release 8.2).\n - PLATFORM_PERMISSION_AUDIT_READ: Read the platform audit log."
+        "description": "PlatformPermission is one action a platform user may perform (FR-IAM-10).\nThe catalogue is fixed and grouped by module, like the garage catalogue,\nbut it is a separate scope: it has no garage. A write permission includes\nthe read permission of its module. A Platform Admin (configured in the\ndeployment) holds every permission; admin staff hold the union of the\nroles of their platform staff groups. Permissions are evaluated on every\nrequest from the database, so a removal applies at once.\n\n - PLATFORM_PERMISSION_PLAN_READ: Plans, and the platform payment details.\n - PLATFORM_PERMISSION_SUBSCRIPTION_READ: Subscriptions, payment requests and credit.\n - PLATFORM_PERMISSION_STATS_READ: Platform dashboards (Phase 14).\n - PLATFORM_PERMISSION_GARAGE_DIRECTORY_READ: Names and owners of garages, no business data.\n - PLATFORM_PERMISSION_USER_READ: Look up a user; never password or token data.\n - PLATFORM_PERMISSION_PLATFORM_STAFF_READ: Platform roles, groups, staff and invitations.\n - PLATFORM_PERMISSION_SUPPORT_READ: Open and use support grants (Release 8.2).\n - PLATFORM_PERMISSION_AUDIT_READ: Read the platform audit log.\n - PLATFORM_PERMISSION_CONTACT_REQUEST_READ: Module contact_request: the contact requests of the public website\n(G-34). Read them; write marks one handled or new, with a note."
       },
       "v1PlatformPermissionInfo": {
         "type": "object",
@@ -19777,6 +21450,257 @@
           }
         }
       },
+      "v1PrintAgent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "readOnly": true
+          },
+          "name": {
+            "type": "string",
+            "description": "1 to 60 characters, unique in the garage without regard to case."
+          },
+          "paired": {
+            "type": "boolean",
+            "description": "Whether the agent was paired: PairPrintAgent gave it its key (the\npairing code is used up).",
+            "readOnly": true
+          },
+          "pairingExpiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "While not paired: when the pairing code stops working.",
+            "readOnly": true
+          },
+          "connected": {
+            "type": "boolean",
+            "description": "Whether the agent is connected now.",
+            "readOnly": true
+          },
+          "lastSeenAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the agent was last connected.",
+            "readOnly": true
+          },
+          "hostname": {
+            "type": "string",
+            "description": "The PC, as the agent reports it: its name, its operating system\n(\"windows/amd64\") and the agent's version.",
+            "readOnly": true
+          },
+          "os": {
+            "type": "string",
+            "readOnly": true
+          },
+          "version": {
+            "type": "string",
+            "readOnly": true
+          },
+          "printers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/v1PrintAgentPrinter"
+            },
+            "description": "The printers of the PC, as the agent last reported them, by name.",
+            "readOnly": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        },
+        "description": "PrintAgent is a print agent (FR-DOC-08, Release 13.1): a small program on\na garage PC that prints the jobs of the web console and the apps on the\nPC's printers without a dialog. It is paired once with a pairing code\n(CreatePrintAgent) and then keeps an outbound WebSocket to VietGara,\nauthenticated by its own key; it never opens a port.",
+        "required": ["name"]
+      },
+      "v1PrintAgentPrinter": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The printer's name in the operating system (Printer.queue)."
+          },
+          "isDefault": {
+            "type": "boolean",
+            "description": "Whether it is the PC's default printer."
+          }
+        },
+        "description": "PrintAgentPrinter is a printer of the agent's PC."
+      },
+      "v1PrintBlock": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/v1PrintBlockType"
+          },
+          "text": {
+            "type": "string",
+            "description": "TITLE (empty: the document's own title) and TEXT (required): at most 500\ncharacters, new lines allowed, no other control characters. Printed as\ntext, never interpreted."
+          },
+          "showLogo": {
+            "type": "boolean",
+            "description": "HEADER: print the garage's logo; ignored on K80 and K57."
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "HEADER: \"address\", \"phone\", \"tax_code\", \"representative\", \"bank\".\nINFO of a quote: \"number\", \"status\", \"customer\", \"vehicle\", \"bill_to\";\nof a payment voucher: \"number\", \"date\", \"payer\", \"payer_address\",\n\"reason\", \"method\", \"settlement\". Each once, in the order printed."
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "ITEMS: \"description\" (required), \"quantity\", \"unit_price\", \"line_total\",\neach once, in the order printed; a roll prints the description, then the\nothers on one line."
+          },
+          "align": {
+            "type": "string",
+            "description": "HEADER, TITLE, TEXT: \"left\", \"center\" or \"right\"; empty is left (center\nfor HEADER and TITLE)."
+          }
+        },
+        "description": "PrintBlock is one block of a layout. The fields that do not apply to its\ntype must be empty (else INVALID_ARGUMENT).",
+        "required": ["type"]
+      },
+      "v1PrintBlockType": {
+        "type": "string",
+        "enum": [
+          "PRINT_BLOCK_TYPE_HEADER",
+          "PRINT_BLOCK_TYPE_TITLE",
+          "PRINT_BLOCK_TYPE_INFO",
+          "PRINT_BLOCK_TYPE_ITEMS",
+          "PRINT_BLOCK_TYPE_TOTALS",
+          "PRINT_BLOCK_TYPE_AMOUNT",
+          "PRINT_BLOCK_TYPE_NOTES",
+          "PRINT_BLOCK_TYPE_TEXT",
+          "PRINT_BLOCK_TYPE_SIGNATURES",
+          "PRINT_BLOCK_TYPE_DIVIDER",
+          "PRINT_BLOCK_TYPE_SPACER"
+        ],
+        "description": "PrintBlockType is a block of a garage's own template (FR-DOC-09, Release\n13.2). A template is a list of blocks, never free HTML.\n\n - PRINT_BLOCK_TYPE_HEADER: The garage's letterhead: its name, the chosen fields and its logo.\n - PRINT_BLOCK_TYPE_TITLE: The document's title and number; text replaces the title.\n - PRINT_BLOCK_TYPE_INFO: Labelled fields of the document, in the order given.\n - PRINT_BLOCK_TYPE_ITEMS: Quote: the lines, with the chosen columns.\n - PRINT_BLOCK_TYPE_TOTALS: Quote: the total.\n - PRINT_BLOCK_TYPE_AMOUNT: Payment voucher: the amount in figures and in words.\n - PRINT_BLOCK_TYPE_NOTES: Quote: the quote's own notes.\n - PRINT_BLOCK_TYPE_TEXT: A text of the garage's, such as a footer or payment details.\n - PRINT_BLOCK_TYPE_SIGNATURES: Payment voucher: the payer's and the collector's signatures.\n - PRINT_BLOCK_TYPE_DIVIDER: A horizontal rule.\n - PRINT_BLOCK_TYPE_SPACER: An empty line."
+      },
+      "v1PrintJob": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "readOnly": true
+          },
+          "printerId": {
+            "type": "string",
+            "readOnly": true
+          },
+          "printerName": {
+            "type": "string",
+            "description": "The printer's name when the job was created.",
+            "readOnly": true
+          },
+          "documentType": {
+            "$ref": "#/components/schemas/v1DocumentType"
+          },
+          "status": {
+            "$ref": "#/components/schemas/v1PrintJobStatus"
+          },
+          "error": {
+            "type": "string",
+            "description": "FAILED: the agent's message (from the PC's spooler or PDF printer).",
+            "readOnly": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        },
+        "description": "PrintJob is a print sent to a print agent's printer."
+      },
+      "v1PrintJobPartLabels": {
+        "type": "object",
+        "properties": {
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/v1PartLabelCopies"
+            }
+          }
+        },
+        "description": "PrintJobPartLabels are the labels of a label print (PrintPartLabels).",
+        "required": ["parts"]
+      },
+      "v1PrintJobPaymentVoucher": {
+        "type": "object",
+        "properties": {
+          "settlementId": {
+            "type": "string"
+          },
+          "paymentId": {
+            "type": "string"
+          }
+        },
+        "description": "PrintJobPaymentVoucher names one payment voucher of a settlement.",
+        "required": ["settlementId", "paymentId"]
+      },
+      "v1PrintJobStatus": {
+        "type": "string",
+        "enum": [
+          "PRINT_JOB_STATUS_QUEUED",
+          "PRINT_JOB_STATUS_SENT",
+          "PRINT_JOB_STATUS_PRINTED",
+          "PRINT_JOB_STATUS_FAILED",
+          "PRINT_JOB_STATUS_EXPIRED"
+        ],
+        "description": "PrintJobStatus is where a print job is.\n\n - PRINT_JOB_STATUS_QUEUED: Waiting for the agent: it is not connected, or has not been sent the job\nyet.\n - PRINT_JOB_STATUS_SENT: Sent to the agent, which has not answered yet. A job sent on a\nconnection that drops before the agent answers is sent again when the\nagent connects next; the agent prints a job id once and answers\n\"printed\" for one it printed already.\n - PRINT_JOB_STATUS_PRINTED: The PC's printer took the job.\n - PRINT_JOB_STATUS_FAILED: The agent could not print it; PrintJob.error says why.\n - PRINT_JOB_STATUS_EXPIRED: Not confirmed within an hour, and never sent again: a voucher should not\ncome out of the printer long after it was asked for. A job never sent\nwas not printed; one sent and not answered may have been, so a client\ntells the person to check the printer before printing it again."
+      },
+      "v1PrintJobTestPage": {
+        "type": "object",
+        "description": "PrintJobTestPage is the printer's test page."
+      },
+      "v1PrintLayout": {
+        "type": "object",
+        "properties": {
+          "style": {
+            "$ref": "#/components/schemas/v1PrintLayoutStyle"
+          },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/v1PrintBlock"
+            }
+          }
+        },
+        "description": "PrintLayout is a garage's template: a style and 1 to 30 blocks."
+      },
+      "v1PrintLayoutStyle": {
+        "type": "object",
+        "properties": {
+          "fontSize": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The body text size, 8 to 12 points; 0 is 10. A roll prints small (8, 9)\nor normal (10 to 12)."
+          },
+          "marginMm": {
+            "type": "integer",
+            "format": "int32",
+            "description": "A4 and A5: the page margin, 8 to 25 mm; 0 is the paper's default.\nIgnored on K80 and K57, like the accent colour."
+          },
+          "accentColor": {
+            "type": "string",
+            "description": "A4 and A5: the colour of the title and the table heading, \"#RRGGBB\";\nempty is black."
+          }
+        },
+        "description": "PrintLayoutStyle is the look of a layout."
+      },
       "v1PrintSetting": {
         "type": "object",
         "properties": {
@@ -19795,11 +21719,130 @@
             "items": {
               "$ref": "#/components/schemas/v1PaperSize"
             },
-            "description": "The sizes the document type has a template for.",
+            "description": "The page sizes (A4, A5) the document type has a PDF template for; never\na roll or a label.",
             "readOnly": true
           }
         },
-        "description": "PrintSetting is a garage's printing choice for one document type\n(FR-DOC-04). A garage that never changed it prints on A4 without the\ncopy mark."
+        "description": "PrintSetting is a garage's printing choice for one document type\n(FR-DOC-04). A garage that never changed it prints on A4 without the\ncopy mark. Its paper is A4 or A5 only: a roll or a label is chosen at print\ntime by the printer (Release 13.0)."
+      },
+      "v1PrintTemplate": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "readOnly": true
+          },
+          "documentType": {
+            "$ref": "#/components/schemas/v1DocumentType"
+          },
+          "paperSize": {
+            "$ref": "#/components/schemas/v1PaperSize"
+          },
+          "name": {
+            "type": "string",
+            "description": "1 to 60 characters."
+          },
+          "draft": {
+            "$ref": "#/components/schemas/v1PrintLayout"
+          },
+          "publishedVersion": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The newest published version, 0 when never published.",
+            "readOnly": true
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Whether new prints use the published version; false after a reset\n(the built-in template prints) or before the first publish.",
+            "readOnly": true
+          },
+          "draftChanged": {
+            "type": "boolean",
+            "description": "Whether the draft differs from the published version.",
+            "readOnly": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        },
+        "description": "PrintTemplate is a garage's own template of one document type on one paper\nsize (Release 13.2). Its draft is edited freely; publishing makes an\nimmutable version that prints from then on. A document printed before keeps\nthe version (or the built-in template) of its first print.",
+        "required": ["documentType", "paperSize", "name", "draft"]
+      },
+      "v1Printer": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "readOnly": true
+          },
+          "name": {
+            "type": "string",
+            "description": "1 to 60 characters, unique in the garage without regard to case."
+          },
+          "protocol": {
+            "$ref": "#/components/schemas/v1PrinterProtocol"
+          },
+          "host": {
+            "type": "string",
+            "description": "An IPv4 address, an IPv6 address without brackets (clients add them\nwhen building a URL), or a host name; no scheme or port. Required for\nRAW and IPP; an AGENT printer has none (a host is refused)."
+          },
+          "port": {
+            "type": "integer",
+            "format": "int32",
+            "description": "1 to 65535; 0 means the protocol's default (9100 raw, 631 IPP). An\nAGENT printer has none: a port or a path is refused (INVALID_ARGUMENT)."
+          },
+          "path": {
+            "type": "string",
+            "description": "IPP only: the printer's resource path, \"ipp/print\" when empty; a\nleading \"/\" is removed. Letters, digits and - . _ ~ /, at most 200\ncharacters. A raw printer with a path\nis refused (INVALID_ARGUMENT)."
+          },
+          "paperSize": {
+            "$ref": "#/components/schemas/v1PaperSize"
+          },
+          "documentTypes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/v1DocumentType"
+            },
+            "description": "The documents the apps send to this printer first. A K80 or K57 printer\ntakes QUOTE and PAYMENT_VOUCHER, a label printer PART_LABEL, an IPP\nprinter any document but PART_LABEL that has a template for its page\nsize (an A5 printer: those with an A5 template; one without a size: any,\nprinted on the garage's setting); an AGENT printer as RAW for a roll or\nlabel, as IPP for a page size. The types are checked again when the\nprinter is updated: changing its size to one a listed type has no\ntemplate for is refused (INVALID_ARGUMENT). UNSPECIFIED is refused\n(INVALID_ARGUMENT) and a repeated type is kept once, in the order of the\nenum. Several printers may take the same\ndocument: the apps offer them all, those that take it first on top, by\nname."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "agentId": {
+            "type": "string",
+            "description": "AGENT only, and required there: the print agent (PrintAgent.id) of the\ngarage whose PC has the printer. Removing the agent removes its\nprinters. UpdatePrinter replaces it like every other field, so a client\nediting an AGENT printer sends it back (an AGENT printer without it is\nrefused, INVALID_ARGUMENT); a printer may change protocol, and the\nfields of the other protocols are then cleared."
+          },
+          "queue": {
+            "type": "string",
+            "description": "AGENT only, and required there: the printer's name in the PC's\noperating system, as the agent reports it (PrintAgentPrinter.name), 1 to\n200 characters; each printer of an agent is saved once."
+          }
+        },
+        "description": "Printer is a network printer a garage saved (FR-DOC-07, Release 13.0). The\nserver never connects to it: the apps on the garage's network do. Since\nRelease 13.1 it may also be a printer of a print agent (protocol AGENT),\nwhich the server prints to through the agent's connection.",
+        "required": ["name", "protocol"]
+      },
+      "v1PrinterProtocol": {
+        "type": "string",
+        "enum": ["PRINTER_PROTOCOL_RAW", "PRINTER_PROTOCOL_IPP", "PRINTER_PROTOCOL_AGENT"],
+        "description": "PrinterProtocol is how a client sends a job to a network printer\n(FR-DOC-07).\n\n - PRINTER_PROTOCOL_RAW: ESC/POS bytes over a raw TCP connection, port 9100 by default: thermal\nreceipt and label printers.\n - PRINTER_PROTOCOL_IPP: A PDF over IPP (HTTP), port 631 by default: A4 and A5 printers.\n - PRINTER_PROTOCOL_AGENT: Release 13.1 (FR-DOC-08): a printer of a garage PC, printed through the\nprint agent installed there (CreatePrintJob). The server sends the job\nto the agent over the agent's own connection; host, port and path are\nempty. A client must leave out a printer whose protocol it does not\nknow (an older build meeting this value, or a newer value), never send\nto it."
       },
       "v1ProfitGroupBy": {
         "type": "string",
@@ -22846,6 +24889,14 @@
         "properties": {
           "session": {
             "$ref": "#/components/schemas/v1Session"
+          }
+        }
+      },
+      "v1UpdateContactRequestResponse": {
+        "type": "object",
+        "properties": {
+          "contactRequest": {
+            "$ref": "#/components/schemas/v1ContactRequest"
           }
         }
       },

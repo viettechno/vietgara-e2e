@@ -322,7 +322,8 @@ export class ApiClient {
     maxStaff: number
     maxTransactionsPerDay: number
     countedTransactionKinds?: CountedTransactionKind[]
-    features?: string[]
+    /** The features the plan leaves out (FR-LIC-11); `features` is output only and refused on write. */
+    excludedFeatures?: string[]
     isPublic?: boolean
     isActive?: boolean
   }): Promise<Plan> {
