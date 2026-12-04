@@ -43,7 +43,12 @@ test("E2E-LIC-033 staff see the garage's plan read-only; only the owner can chan
   // the advisor's own.
   const view = await advisor.api.getEntitlements(gid)
   expect(view).toMatchObject({ planName: 'Pro', canChangePlan: false })
-  expect(view.limits).toMatchObject({ maxGarages: pro?.limits?.maxGarages, maxStaff: pro?.limits?.maxStaff })
+  expect(view.limits).toMatchObject({
+    maxGarages: pro?.limits?.maxGarages,
+    maxStaff: pro?.limits?.maxStaff,
+    maxTransactionsPerDay: pro?.limits?.maxTransactionsPerDay,
+  })
+  expect(view.limits?.maxTransactionsPerDay).toBeGreaterThan(0)
   expect(view.usage).toMatchObject({ garages: 1, staff: 1, transactionsToday: 0 })
   expect(view.trialEndAt).toBeUndefined()
   expect(Object.keys(view)).not.toContain('creditBalance')
