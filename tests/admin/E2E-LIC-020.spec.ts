@@ -47,6 +47,7 @@ test('E2E-LIC-020 platform payment details are edited by the admin and shown to 
 
   // Step 4: an owner who asks for a plan is shown what the admin saved.
   const owner = await freshOwner('lic020')
+  await owner.api.createGarage({ name: 'QA Gara LIC020' }) // starts the trial
   const ownerContext = await browser.newContext({ baseURL: env.webBaseUrl })
   try {
     const ownerPage = await ownerContext.newPage()

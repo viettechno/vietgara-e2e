@@ -22,8 +22,8 @@ test('E2E-LIC-031 an excluded feature shows a lock badge and the upgrade hint', 
     isActive: true,
   })
   const owner = await freshOwner('lic031')
+  const garage = await owner.api.createGarage({ name: 'QA Garage 031' }) // starts the trial
   await owner.api.changeMyPlan(plan.id ?? '', adminApi)
-  const garage = await owner.api.createGarage({ name: 'QA Garage 031' })
   const gid = garage.id ?? ''
   const accountant = await joinWith(owner, gid, await freshOwner('lic031acc'), 'Accountant', ['PERMISSION_REPORT_READ'])
 

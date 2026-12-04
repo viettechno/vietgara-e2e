@@ -27,8 +27,8 @@ test('E2E-BKG-008 a customer e-mail is unique per garage on the customer form an
     isActive: true,
   })
   const owner = await freshOwner('bkg008')
+  const garage = await owner.api.createGarage({ name: 'QA Gara BKG-8' }) // starts the trial
   await owner.api.changeMyPlan(plan.id ?? '', adminApi)
-  const garage = await owner.api.createGarage({ name: 'QA Gara BKG-8' })
   const gid = garage.id ?? ''
   const anEmail = `customer.an.bkg008@${env.testEmailDomain}`
   const binhEmail = `customer.binh.bkg008@${env.testEmailDomain}`

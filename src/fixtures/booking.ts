@@ -2,7 +2,7 @@
 // 19_Booking.md and a job to book. Everything here runs over the API; the specs use the screens only for what a
 // scenario is about.
 import type { ApiClient, BookingInput } from '../api/client.js'
-import type { Booking, BookingSettings } from '../api/types.js'
+import type { Booking, BookingSettings, Garage } from '../api/types.js'
 
 /** The time zone of every garage this suite creates. */
 const ZONE = 'Asia/Ho_Chi_Minh'
@@ -16,6 +16,16 @@ const WEEKDAYS = [
   'WEEKDAY_FRIDAY',
   'WEEKDAY_SATURDAY',
 ] as const
+
+/**
+ * Garage Opening hours: one range a day for the first `openDays` days of the week (Monday first), the rest closed.
+ * The booking settings screen starts from them while the garage has no booking hours of its own (D47).
+ */
+export function openingHours(open: string, close: string, openDays: number): NonNullable<Garage['operatingHours']> {
+  return (['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'] as const).map((day, index) =>
+    index < openDays ? { day, open, close } : { day, closed: true },
+  )
+}
 
 /** The English names the settings screen gives the days Monday to Saturday, in the same order. */
 export const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const

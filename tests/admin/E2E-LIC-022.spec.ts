@@ -16,15 +16,17 @@ test('E2E-LIC-022 the admin sets the trial length; running trials keep theirs', 
     await expect(page.getByText('Changes saved.').first()).toBeVisible()
   }
 
-  // Restore the shared default first, then capture a trial that is already running.
+  // Restore the shared default first, then capture a trial that is already running (it starts with the first garage).
   await editTrial('60')
   const existingOwner = await freshOwner('lic022-existing')
+  await existingOwner.api.createGarage({ name: 'QA Gara LIC022 Existing' })
   const existingBefore = await existingOwner.api.getMySubscription()
 
   try {
     await editTrial('14')
 
     const newOwner = await freshOwner('lic022-new')
+    await newOwner.api.createGarage({ name: 'QA Gara LIC022 New' })
     const newSubscription = await newOwner.api.getMySubscription()
     const newTrialMs = new Date(newSubscription.currentPeriodEnd ?? '').getTime() - Date.now()
     expect(newTrialMs).toBeGreaterThan(13.5 * 24 * 60 * 60 * 1000)

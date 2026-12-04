@@ -24,8 +24,8 @@ test('E2E-QUO-012 the configured daily limit blocks quote creation, not closing'
   })
 
   const owner = await freshOwner('quo012')
+  const garage = await owner.api.createGarage({ name: 'QA Gara QUO012' }) // starts the trial
   await owner.api.changeMyPlan(plan.id ?? '', adminApi)
-  const garage = await owner.api.createGarage({ name: 'QA Gara QUO012' })
   const customer = await owner.api.createCustomer(garage.id ?? '', { fullName: 'QA Customer An QUO012', phone: '0911000012' })
   const vehicle = await owner.api.createVehicle(garage.id ?? '', { customerId: customer.id ?? '', licensePlate: '51A-121.21' })
 

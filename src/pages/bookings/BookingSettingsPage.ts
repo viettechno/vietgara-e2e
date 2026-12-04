@@ -21,13 +21,6 @@ export class BookingSettingsPage {
     if (!response.ok()) throw new Error(`saving "${title}" answered ${response.status()}`)
   }
 
-  /** The hours card: opens a closed day with the screen's own default range (08:00 to 17:00). */
-  async openDay(day: string): Promise<void> {
-    await this.card('Working hours')
-      .getByRole('button', { name: `${day}: Add hours` })
-      .click()
-  }
-
   /** The closing time of a day's last range. */
   closes(day: string): Locator {
     return this.card('Working hours').getByLabel(`${day}: closes`).last()

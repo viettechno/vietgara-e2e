@@ -54,6 +54,7 @@ test("E2E-LIC-021 a plan's price and billing cycle can be changed only while nob
   await expect(page.getByText('Changes saved.').first()).toBeVisible()
 
   const owner = await freshOwner('lic021')
+  await owner.api.createGarage({ name: 'QA Gara LIC021' }) // starts the trial
   const plans = await owner.api.listPlans()
   const subscribedPlan = (plans.data ?? []).find((plan) => plan.code === subscribedCode)
   if (!subscribedPlan?.id) throw new Error('QA Cycle Lock plan not listed')

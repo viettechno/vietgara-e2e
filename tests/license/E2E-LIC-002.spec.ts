@@ -16,7 +16,8 @@ const SCREENSHOT = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAA
 
 test('E2E-LIC-002 owner switches from the trial to a paid plan', async ({ page, browser, signIn, freshOwner, adminSession }) => {
   const owner = await freshOwner('lic002')
-  await signIn(owner.session)
+  const garage = await owner.api.createGarage({ name: 'QA Gara LIC002' }) // starts the trial
+  await signIn(owner.session, garage.id)
 
   // Steps 1 and 2: choose Starter and get the payment details.
   const subscription = new SubscriptionPage(page)

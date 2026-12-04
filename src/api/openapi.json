@@ -4534,7 +4534,7 @@
     },
     "/api/v1/garages/{garageId}/entitlements": {
       "get": {
-        "summary": "What the garage may use; any active member may read it.",
+        "summary": "What the garage may use, with the garage's plan (name, status, period\nend, limits, the owner's usage, features); any active member may read it,\neven while the garage is locked. SUBSCRIPTION_NOT_FOUND (404) when the\nowner has no subscription.",
         "operationId": "LicenseService_GetGarageEntitlements",
         "responses": {
           "200": {
@@ -16022,7 +16022,7 @@
     },
     "/api/v1/me/subscription": {
       "get": {
-        "summary": "The signed-in owner's subscription and usage.",
+        "summary": "The signed-in owner's subscription and usage. The trial starts with the\nowner's first garage, so SUBSCRIPTION_NOT_FOUND (404) until then.",
         "operationId": "LicenseService_GetMySubscription",
         "responses": {
           "200": {
@@ -16123,7 +16123,7 @@
         "tags": ["LicenseService"]
       },
       "post": {
-        "summary": "Starts a plan change or a renewal (FR-LIC-07): validates the owner's\nusage against the plan's limits (PLAN_LIMIT_REACHED), quotes the amount\nwith the account credit applied (FR-LIC-09) and returns the transfer\nreference and the platform's payment details. TRIAL_NOT_AVAILABLE for\nthe trial plan, PLAN_NOT_AVAILABLE for a plan that cannot be chosen,\nREQUEST_ALREADY_OPEN while a request is SUBMITTED; a request still\nAWAITING_PAYMENT is replaced.",
+        "summary": "Starts a plan change or a renewal (FR-LIC-07): validates the owner's\nusage against the plan's limits (PLAN_LIMIT_REACHED), quotes the amount\nwith the account credit applied (FR-LIC-09) and returns the transfer\nreference and the platform's payment details. SUBSCRIPTION_NOT_FOUND (404)\nwhile the owner has no subscription (no garage yet). TRIAL_NOT_AVAILABLE for\nthe trial plan, PLAN_NOT_AVAILABLE for a plan that cannot be chosen,\nREQUEST_ALREADY_OPEN while a request is SUBMITTED; a request still\nAWAITING_PAYMENT is replaced.",
         "operationId": "LicenseService_CreatePlanPaymentRequest",
         "responses": {
           "200": {
@@ -19411,9 +19411,25 @@
           "currentPeriodEnd": {
             "type": "string",
             "format": "date-time"
+          },
+          "planName": {
+            "type": "string",
+            "description": "The plan's display name."
+          },
+          "trialEndAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "End of the trial; unset once the subscription is no longer a trial."
+          },
+          "usage": {
+            "$ref": "#/components/schemas/v1Usage"
+          },
+          "canChangePlan": {
+            "type": "boolean",
+            "description": "Whether the caller may change the plan: only the garage's owner."
           }
         },
-        "description": "Entitlements is what a garage may currently use, derived from its\nowner's subscription; the web admin uses it to lock UI."
+        "description": "Entitlements is what a garage may currently use, derived from its\nowner's subscription; the web admin uses it to lock UI. Any member of the\ngarage reads it, so it is also the staff's view of the garage's plan: it\nshows nothing about payment (no price, credit or payment request) and\nchanges nothing."
       },
       "v1Error": {
         "type": "object",
@@ -22253,7 +22269,7 @@
           },
           "code": {
             "type": "string",
-            "description": "Unique, e.g. \"pro\"; \"trial\" is the plan every new owner starts on."
+            "description": "Unique, e.g. \"pro\"; \"trial\" is the plan every owner starts on with their first garage."
           },
           "name": {
             "type": "string"
