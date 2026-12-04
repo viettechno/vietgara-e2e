@@ -7,8 +7,9 @@ import { AdminSubscriptionsPage } from '../../src/pages/admin/AdminPages.js'
 test('E2E-LIC-008 platform admin finds and extends a subscription', async ({ page, freshOwner, signIn, adminSession }) => {
   await signIn(adminSession, undefined)
 
-  // Create an owner with trial
+  // Create an owner with trial (it starts with the first garage)
   const owner = await freshOwner('lic008-owner')
+  await owner.api.createGarage({ name: 'QA Gara LIC008' })
   const subBefore = await owner.api.getMySubscription()
   const trialEnd = subBefore.currentPeriodEnd ?? ''
   const remainingTrialMs = new Date(trialEnd).getTime() - Date.now()

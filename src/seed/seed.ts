@@ -147,52 +147,9 @@ export async function seedBaseline(request: APIRequestContext, seedEnv: SeedEnv)
     if (record.platformAdmin) summary.adminNeedsBackendRestart = true
   }
 
-  // Plans: owners whose dataset plan differs from the current one get
-  // the public match. The current subscription is read first so owners
-  // already on the right plan — including trial, which is hidden from the
-  // public list — never need a match. Plan listing needs a signed-in user
-  // (401 anonymous); every failure here is loud, because silently skipping
-  // plans leaves multi-garage owners on trial and breaks garage seeding
-  // with a confusing plan-limit error far from the cause.
-  const ownedByKey = new Map<string, ApiClient>()
-  const needingChange: string[] = []
-  for (const key of ownerKeys) {
-    const record = user(dataset, key)
-    if (!record.plan) continue
-    const owned = api.withToken(sessions.get(key)?.accessToken)
-    const current = await owned.getMySubscription()
-    if (!equalFold(current.plan?.code, record.plan) && !equalFold(current.plan?.name, record.plan)) {
-      needingChange.push(key)
-      ownedByKey.set(key, owned)
-    }
-  }
-  if (needingChange.length > 0) {
-    const firstKey = needingChange[0]
-    if (!firstKey) throw new Error('dataset has no garage owners')
-    const firstSession = sessions.get(firstKey)
-    if (!firstSession?.accessToken) throw new Error('seed owners have no sessions')
-    const plans = await api.withToken(firstSession.accessToken).listPlans()
-    for (const key of needingChange) {
-      const record = user(dataset, key)
-      const match = plans.data?.filter((p) => equalFold(p.code, record.plan) || equalFold(p.name, record.plan)) ?? []
-      if (match.length > 1) throw new Error(`multiple public plans match dataset plan "${record.plan}" for ${key}`)
-      const plan = match[0]
-      if (!plan?.id) throw new Error(`no public plan matches dataset plan "${record.plan}" for ${key}`)
-      const owned = ownedByKey.get(key)
-      if (!owned) throw new Error(`seed owner ${key} has no session`)
-      const adminKey = adminKeys[0]
-      const adminSession = adminKey ? sessions.get(adminKey) : undefined
-      if (!adminSession?.accessToken) {
-        throw new Error(`plan "${record.plan}" for ${key} needs the dataset's platform admin to approve the plan payment (Release 5.2)`)
-      }
-      await owned.changeMyPlan(plan.id ?? '', api.withToken(adminSession.accessToken))
-      const updated = await owned.getMySubscription()
-      if (updated.plan?.id !== plan.id) {
-        throw new Error(`plan change for ${key} did not take effect (still ${updated.plan?.code})`)
-      }
-      summary.plansChanged.push(`${key} -> ${plan.name ?? plan.code}`)
-    }
-  }
+  const adminKey = adminKeys[0]
+  const adminSession = adminKey ? sessions.get(adminKey) : undefined
+  const planned = new Set<string>()
 
   for (const record of dataset.garages) {
     const ownerSession = sessions.get(record.owner)
@@ -211,6 +168,31 @@ export async function seedBaseline(request: APIRequestContext, seedEnv: SeedEnv)
       await owned.createGarage({ name: record.name, address: datasetGarage(dataset, record.key).address })
       summary.garagesCreated.push(record.key)
     }
+
+    // Plans: an owner has no subscription until the first garage, which starts the trial (Release 14.0.1), so the
+    // plan is chosen right after it and before the owner's later garages, which the trial plan would refuse. An
+    // owner already on the dataset plan, including trial (hidden from the public list), needs no match. Every
+    // failure here is loud: silently skipping the plan leaves multi-garage owners on trial and breaks the next
+    // garage with a confusing plan-limit error far from the cause.
+    if (planned.has(record.owner)) continue
+    planned.add(record.owner)
+    const plan = user(dataset, record.owner).plan
+    if (!plan) continue
+    const current = await owned.getMySubscription()
+    if (equalFold(current.plan?.code, plan) || equalFold(current.plan?.name, plan)) continue
+    const match = (await owned.listPlans()).data?.filter((p) => equalFold(p.code, plan) || equalFold(p.name, plan)) ?? []
+    if (match.length > 1) throw new Error(`multiple public plans match dataset plan "${plan}" for ${record.owner}`)
+    const target = match[0]
+    if (!target?.id) throw new Error(`no public plan matches dataset plan "${plan}" for ${record.owner}`)
+    if (!adminSession?.accessToken) {
+      throw new Error(`plan "${plan}" for ${record.owner} needs the dataset's platform admin to approve the plan payment (Release 5.2)`)
+    }
+    await owned.changeMyPlan(target.id, api.withToken(adminSession.accessToken))
+    const updated = await owned.getMySubscription()
+    if (updated.plan?.id !== target.id) {
+      throw new Error(`plan change for ${record.owner} did not take effect (still ${updated.plan?.code})`)
+    }
+    summary.plansChanged.push(`${record.owner} -> ${target.name ?? target.code}`)
   }
 
   return summary

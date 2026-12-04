@@ -6,7 +6,7 @@
 // are made over the API, as the scenario says they only need to fit the capacity.
 import type { ApiError } from '../../src/api/http.js'
 import { expect, test } from '../../src/fixtures/index.js'
-import { at, bookFor, JOB_NAME, WEEKDAY_NAMES, workingDay } from '../../src/fixtures/booking.js'
+import { at, bookFor, JOB_NAME, openingHours, workingDay } from '../../src/fixtures/booking.js'
 import { BookingsPage } from '../../src/pages/bookings/BookingsPage.js'
 import { BookingSettingsPage } from '../../src/pages/bookings/BookingSettingsPage.js'
 
@@ -18,6 +18,8 @@ test('E2E-BKG-001 working hours, capacity and slot length; the slot list shows e
   const owner = await freshOwner('bkg001')
   const garage = await owner.api.createGarage({ name: 'QA Gara BKG-1' })
   const gid = garage.id ?? ''
+  // The screen starts the hours from the garage's Opening hours (D47, E2E-BKG-047): Monday to Saturday 08:00-17:00.
+  await owner.api.updateGarage(gid, { operatingHours: openingHours('08:00', '17:00', 6) })
   const job = await owner.api.createJob(gid, { name: JOB_NAME, laborPrice: 200000, durationMinutes: 60 })
   const slug = `qa-bkg001-${Date.now().toString(36)}`
   await signIn(owner.session, gid)
@@ -31,7 +33,8 @@ test('E2E-BKG-001 working hours, capacity and slot length; the slot list shows e
   await settings.save('Booking page')
   await expect(pageCard.getByText(`/b/${slug}`)).toBeVisible()
 
-  for (const day of WEEKDAY_NAMES) await settings.openDay(day)
+  await expect(settings.card('Working hours').getByLabel('Saturday: opens')).toHaveValue('08:00')
+  await expect(settings.card('Working hours').getByLabel('Sunday: opens')).toHaveCount(0)
   await settings.save('Working hours')
 
   const slots = settings.card('Slots and capacity')

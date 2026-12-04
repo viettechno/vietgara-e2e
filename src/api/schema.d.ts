@@ -1310,7 +1310,12 @@ export interface paths {
       path?: never
       cookie?: never
     }
-    /** What the garage may use; any active member may read it. */
+    /**
+     * What the garage may use, with the garage's plan (name, status, period
+     *     end, limits, the owner's usage, features); any active member may read it,
+     *     even while the garage is locked. SUBSCRIPTION_NOT_FOUND (404) when the
+     *     owner has no subscription.
+     */
     get: operations['LicenseService_GetGarageEntitlements']
     put?: never
     post?: never
@@ -4560,7 +4565,10 @@ export interface paths {
       path?: never
       cookie?: never
     }
-    /** The signed-in owner's subscription and usage. */
+    /**
+     * The signed-in owner's subscription and usage. The trial starts with the
+     *     owner's first garage, so SUBSCRIPTION_NOT_FOUND (404) until then.
+     */
     get: operations['LicenseService_GetMySubscription']
     put?: never
     post?: never
@@ -4599,7 +4607,8 @@ export interface paths {
      * Starts a plan change or a renewal (FR-LIC-07): validates the owner's
      *     usage against the plan's limits (PLAN_LIMIT_REACHED), quotes the amount
      *     with the account credit applied (FR-LIC-09) and returns the transfer
-     *     reference and the platform's payment details. TRIAL_NOT_AVAILABLE for
+     *     reference and the platform's payment details. SUBSCRIPTION_NOT_FOUND (404)
+     *     while the owner has no subscription (no garage yet). TRIAL_NOT_AVAILABLE for
      *     the trial plan, PLAN_NOT_AVAILABLE for a plan that cannot be chosen,
      *     REQUEST_ALREADY_OPEN while a request is SUBMITTED; a request still
      *     AWAITING_PAYMENT is replaced.
@@ -6236,7 +6245,10 @@ export interface components {
     }
     /**
      * @description Entitlements is what a garage may currently use, derived from its
-     *     owner's subscription; the web admin uses it to lock UI.
+     *     owner's subscription; the web admin uses it to lock UI. Any member of the
+     *     garage reads it, so it is also the staff's view of the garage's plan: it
+     *     shows nothing about payment (no price, credit or payment request) and
+     *     changes nothing.
      */
     v1Entitlements: {
       garageId?: string
@@ -6248,6 +6260,16 @@ export interface components {
       readOnly?: boolean
       /** Format: date-time */
       currentPeriodEnd?: string
+      /** @description The plan's display name. */
+      planName?: string
+      /**
+       * Format: date-time
+       * @description End of the trial; unset once the subscription is no longer a trial.
+       */
+      trialEndAt?: string
+      usage?: components['schemas']['v1Usage']
+      /** @description Whether the caller may change the plan: only the garage's owner. */
+      canChangePlan?: boolean
     }
     /** @description Error describes why a request failed. */
     v1Error: {
@@ -7681,7 +7703,7 @@ export interface components {
     /** @description Plan is a subscription offer (FR-LIC-05). */
     v1Plan: {
       readonly id?: string
-      /** @description Unique, e.g. "pro"; "trial" is the plan every new owner starts on. */
+      /** @description Unique, e.g. "pro"; "trial" is the plan every owner starts on with their first garage. */
       code: string
       name: string
       description?: string

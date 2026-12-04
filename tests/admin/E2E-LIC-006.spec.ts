@@ -24,6 +24,7 @@ test("E2E-LIC-006 a plan's limits are locked once it has subscribers", async ({ 
 
   // Create an owner and subscribe to the plan
   const owner = await freshOwner('lic006-owner')
+  await owner.api.createGarage({ name: 'QA Gara LIC006' }) // starts the trial
   const listed = await owner.api.listPlans()
   const created = (listed.data ?? []).find((p) => p.code === limitCode)
   await owner.api.changeMyPlan(created?.id ?? '', adminApi)

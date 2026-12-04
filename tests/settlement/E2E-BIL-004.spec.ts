@@ -14,9 +14,9 @@ import { SettlementDetailPage } from '../../src/pages/settlements/SettlementsPag
 test('E2E-BIL-004 each payment gets a numbered payment voucher', async ({ page, signIn, freshOwner, adminApi }) => {
   const owner = await freshOwner('bil004', { locale: 'LOCALE_EN' })
   const pro = ((await owner.api.listPlans()).data ?? []).find((p) => p.name === 'Pro')
+  const garage = await owner.api.createGarage({ name: 'QA Gara BIL004 A1' }) // starts the trial
   await owner.api.changeMyPlan(pro?.id ?? '', adminApi) // two garages
 
-  const garage = await owner.api.createGarage({ name: 'QA Gara BIL004 A1' })
   const customer = await owner.api.createCustomer(garage.id ?? '', { fullName: 'QA Customer An BIL004', phone: '0911000041' })
   const vehicle = await owner.api.createVehicle(garage.id ?? '', { customerId: customer.id ?? '', licensePlate: '51A-411.41' })
   const order = await closedRepairOrder(owner.api, garage.id ?? '', customer.id ?? '', vehicle.id ?? '')

@@ -22,6 +22,7 @@ test('E2E-LIC-024 credit is used oldest first and lapses one year after it was e
     isPublic: true,
     isActive: true,
   })
+  await owner.api.createGarage({ name: 'QA Gara LIC024' }) // starts the trial
   const subscription = await owner.api.changeMyPlan(plan.id ?? '', adminApi)
   const subscriptionId = subscription.id ?? ''
   if (!subscriptionId) throw new Error('QA Credit subscription not found')

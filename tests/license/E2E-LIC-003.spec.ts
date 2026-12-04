@@ -9,18 +9,19 @@ test('E2E-LIC-003 downgrade is refused while usage exceeds the new plan', async 
   const owner = await freshOwner('lic003')
   await signIn(owner.session)
 
-  // Need to set owner to Pro plan first - use API
   const plans = await api.withToken(owner.session.accessToken).listPlans()
   const proPlan = plans.data?.find((p) => p.name === 'Pro')
-  if (proPlan?.id) {
-    await api.withToken(owner.session.accessToken).changeMyPlan(proPlan.id, adminApi)
-  }
 
   const garages = new GaragesPage(page)
   await garages.goto()
 
-  // Create first garage
+  // Create first garage: the owner has no plan until then (the trial starts with it)
   await garages.createGarage({ name: 'QA Gara LIC003 A', address: '1 Test St, Quan 1, TP.HCM' })
+
+  // Move the owner to Pro (3 garages) - use API
+  if (proPlan?.id) {
+    await api.withToken(owner.session.accessToken).changeMyPlan(proPlan.id, adminApi)
+  }
 
   // Create second garage
   await garages.createGarage({ name: 'QA Gara LIC003 B', address: '2 Test St, Ba Dinh, HN' })

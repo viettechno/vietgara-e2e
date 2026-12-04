@@ -13,7 +13,8 @@ test('E2E-LIC-025 the owner pays the amount due in cash and the admin approves i
   adminSession,
 }) => {
   const owner = await freshOwner('lic025')
-  await signIn(owner.session)
+  const garage = await owner.api.createGarage({ name: 'QA Gara LIC025' }) // starts the trial
+  await signIn(owner.session, garage.id)
 
   const subscription = new SubscriptionPage(page)
   await subscription.goto()

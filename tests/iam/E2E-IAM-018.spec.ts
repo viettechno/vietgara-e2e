@@ -30,8 +30,11 @@ test('E2E-IAM-018 interface and e-mail language', async ({ page, api, mailpit })
   await login.signInAs(email, password)
   await expect(page).toHaveURL(/\/garages/)
 
-  // Step 3: Use header language switcher to choose English, reload
+  // Step 3: Use header language switcher to choose English, reload. The choice is saved to the user (PATCH /me):
+  // reloading before it lands keeps the old locale for the next sign-in.
+  const localeSaved = page.waitForResponse((r) => r.url().endsWith('/v1/me') && r.request().method() === 'PATCH')
   await switchLanguage('English')
+  await localeSaved
   await page.reload()
   await expect(page.getByRole('button', { name: 'Add garage' })).toBeVisible()
 

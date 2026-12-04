@@ -20,7 +20,8 @@ test('E2E-LIC-016 the admin rejects a request with a reason; the owner submits a
   adminSession,
 }) => {
   const owner = await freshOwner('lic016')
-  await signIn(owner.session)
+  const garage = await owner.api.createGarage({ name: 'QA Gara LIC016' }) // starts the trial
+  await signIn(owner.session, garage.id)
 
   const subscription = new SubscriptionPage(page)
   await subscription.goto()

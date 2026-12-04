@@ -10,8 +10,8 @@ import { SuppliersPage } from '../../src/pages/suppliers/SuppliersPage.js'
 test('E2E-CUS-010 manage suppliers', async ({ page, signIn, freshOwner, adminApi }) => {
   const owner = await freshOwner('cus010', { locale: 'LOCALE_EN' })
   const pro = ((await owner.api.listPlans()).data ?? []).find((p) => p.name === 'Pro')
+  const garageOne = await owner.api.createGarage({ name: 'QA Gara CUS010 One' }) // starts the trial
   await owner.api.changeMyPlan(pro?.id ?? '', adminApi) // two garages
-  const garageOne = await owner.api.createGarage({ name: 'QA Gara CUS010 One' })
   await owner.api.createGarage({ name: 'QA Gara CUS010 Two' })
   await signIn(owner.session, garageOne.id)
 

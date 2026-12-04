@@ -38,8 +38,8 @@ test('E2E-LIC-023 only the kinds a plan counts use its daily limit', async ({ pa
     const listed = await owner.api.listPlans()
     const plan = (listed.data ?? []).find((item) => item.code === code)
     if (!plan?.id) throw new Error(`${code} not listed`)
+    const garage = await owner.api.createGarage({ name: `QA Gara ${label}` }) // starts the trial
     await owner.api.changeMyPlan(plan.id, adminApi)
-    const garage = await owner.api.createGarage({ name: `QA Gara ${label}` })
     const garageId = garage.id ?? ''
     const customer = await owner.api.createCustomer(garageId, { fullName: `QA Customer ${label}`, phone })
     const vehicle = await owner.api.createVehicle(garageId, { customerId: customer.id ?? '', licensePlate: plate })
