@@ -43,7 +43,7 @@ test('E2E-BKG-005 manual booking: over capacity only with an explicit overbookin
   await form.save.click()
   await expect(form.dialog.getByText('This slot is full.')).toBeVisible()
   await expect(form.dialog.getByText('Choose one of the next free times, or allow overbooking.')).toBeVisible()
-  // The offered starts are free ones: the first is the next hour of the afternoon, 15:30.
+  // The offered starts are free ones: 15:30, the next start after the full 14:30, is among them; 14:30 is not.
   await expect(form.dialog.getByRole('button', { name: /15:30$/ })).toBeVisible()
   await expect(form.dialog.getByRole('button', { name: /14:30$/ })).toHaveCount(0)
 

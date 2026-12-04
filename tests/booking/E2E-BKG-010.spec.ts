@@ -6,7 +6,7 @@
 // member with booking.read see the lock badge and the hint where the Bookings menu entry leads, and the booking
 // comes back after the owner is moved to the plan that includes booking.
 import { expect, test } from '../../src/fixtures/index.js'
-import { at, bookFor, openShop, shopSettings, workingDay } from '../../src/fixtures/booking.js'
+import { addDays, at, bookFor, openShop, shopSettings, workingDay } from '../../src/fixtures/booking.js'
 import { joinWith } from '../../src/fixtures/members.js'
 import { BookingsPage } from '../../src/pages/bookings/BookingsPage.js'
 
@@ -35,7 +35,7 @@ test('E2E-BKG-010 a plan without booking refuses the staff calls; its bookings c
   const withBooking = await plan('qa-with-booking', 'QA With Booking', [])
 
   const owner = await freshOwner('bkg010')
-  const garage = await owner.api.createGarage({ name: 'QA Gara BKG-1' })
+  const garage = await owner.api.createGarage({ name: 'QA Gara BKG-10' })
   const gid = garage.id ?? ''
   const { jobId } = await openShop(owner.api, gid, 'bkg010')
   const day = workingDay()
@@ -54,18 +54,18 @@ test('E2E-BKG-010 a plan without booking refuses the staff calls; its bookings c
   await expect(page).toHaveURL(/\/bookings$/)
   await expect(page.getByText(HINT)).toBeVisible()
   await expect(page.getByRole('link', { name: 'Change plan' })).toBeVisible()
+  // Step 2: the calls are refused with 402 FEATURE_NOT_IN_PLAN, and nothing is saved.
+  const refused = (call: Promise<unknown>) => expect(call).rejects.toMatchObject({ status: 402, code: 'FEATURE_NOT_IN_PLAN' })
+  await refused(owner.api.confirmBooking(gid, booking.id ?? ''))
+  await refused(owner.api.saveBookingSettings(gid, shopSettings('qa-bkg010-refused', { capacityPerSlot: 9 })))
+  await refused(owner.api.listBookings(gid, day, addDays(day, 1)))
+
   // Step 3: the booking is hidden (not deleted), and so are the calendar's controls.
   await expect(page.getByText('QA Held Visitor')).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'New booking' })).toHaveCount(0)
   await page.goto('/bookings/settings')
   await expect(page.getByText(HINT)).toBeVisible()
   await expect(page.getByRole('form', { name: 'Slots and capacity' })).toHaveCount(0)
-
-  // Step 2: the calls are refused with 402 FEATURE_NOT_IN_PLAN, and nothing is saved.
-  const refused = (call: Promise<unknown>) => expect(call).rejects.toMatchObject({ status: 402, code: 'FEATURE_NOT_IN_PLAN' })
-  await refused(owner.api.confirmBooking(gid, booking.id ?? ''))
-  await refused(owner.api.saveBookingSettings(gid, shopSettings('qa-bkg010-refused', { capacityPerSlot: 9 })))
-  await refused(owner.api.listBookings(gid, day, day))
 
   // A staff member sees the same hint and is told to ask the owner, with no button.
   await signIn(reader.session, gid)
