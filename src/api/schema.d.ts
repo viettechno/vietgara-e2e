@@ -821,6 +821,231 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/garages/{garageId}/booking-blocked-periods': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Holidays and closures, oldest start first. */
+    get: operations['BookingSettingsService_ListBlockedPeriods']
+    put?: never
+    post: operations['BookingSettingsService_CreateBlockedPeriod']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/garages/{garageId}/booking-blocked-periods/{periodId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    delete: operations['BookingSettingsService_DeleteBlockedPeriod']
+    options?: never
+    head?: never
+    patch: operations['BookingSettingsService_UpdateBlockedPeriod']
+    trace?: never
+  }
+  '/api/v1/garages/{garageId}/booking-settings': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** The booking rules. */
+    get: operations['BookingSettingsService_GetBookingSettings']
+    /**
+     * Replaces the booking rules. Existing bookings are never moved: one
+     *     outside the new hours stays and shows a warning on the calendar. A slug
+     *     another garage uses is refused with ALREADY_EXISTS (field slug, issue
+     *     taken).
+     */
+    put: operations['BookingSettingsService_UpdateBookingSettings']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/garages/{garageId}/booking-slots': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * FR-BKG-02: the garage's slots in a range of at most 14 days with their
+     *     capacity and taken places. Staff are not bound by the lead time or the
+     *     maximum advance; a start in the past is not listed.
+     */
+    get: operations['BookingService_ListBookingSlots']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/garages/{garageId}/bookings': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * The calendar: bookings starting in a range of at most 62 days, with an
+     *     optional status filter. A longer range is refused (VALIDATION_ERROR).
+     */
+    get: operations['BookingService_ListBookings']
+    put?: never
+    /**
+     * A manual booking, which starts confirmed. The capacity is checked under a
+     *     lock of the garage and the local day, so two requests cannot take the
+     *     last place: a full slot is refused with 409 BOOKING_SLOT_FULL, whose
+     *     details list the next free starts, unless overbook is set. Needs an
+     *     Idempotency-Key header.
+     */
+    post: operations['BookingService_CreateBooking']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/garages/{garageId}/bookings/{bookingId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['BookingService_GetBooking']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/garages/{garageId}/bookings/{bookingId}:cancel': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Cancels a requested or confirmed booking. */
+    post: operations['BookingService_CancelBooking']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/garages/{garageId}/bookings/{bookingId}:confirm': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** requested to confirmed. */
+    post: operations['BookingService_ConfirmBooking']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/garages/{garageId}/bookings/{bookingId}:mark-arrived': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** confirmed to arrived. */
+    post: operations['BookingService_MarkBookingArrived']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/garages/{garageId}/bookings/{bookingId}:mark-no-show': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** confirmed to no_show, only once the booking's start has passed. */
+    post: operations['BookingService_MarkBookingNoShow']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/garages/{garageId}/bookings/{bookingId}:reject': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** requested to rejected, with a reason. */
+    post: operations['BookingService_RejectBooking']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/garages/{garageId}/bookings/{bookingId}:reschedule': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Moves a requested or confirmed booking to another slot; its status is
+     *     kept. The capacity is checked as for a new booking.
+     */
+    post: operations['BookingService_RescheduleBooking']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/garages/{garageId}/customers': {
     parameters: {
       query?: never
@@ -1309,6 +1534,30 @@ export interface paths {
     }
     /** The template workbook for a type, with a sheet of instructions. */
     get: operations['ImportService_DownloadImportTemplate']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/garages/{garageId}/inventory/stock-count-recommendation': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Whether the garage should do a stock count (Release 12.1): stock changes
+     *     are not recorded while the plan excludes inventory, so after the plan
+     *     includes it again the on-hand quantities are the last tracked state. The
+     *     recommendation ends when a stock count of the garage is completed.
+     *     Needs PERMISSION_INVENTORY_READ. Like every inventory RPC it is refused
+     *     with 402 FEATURE_NOT_IN_PLAN while the plan excludes inventory.
+     */
+    get: operations['InventoryService_GetStockCountRecommendation']
     put?: never
     post?: never
     delete?: never
@@ -4630,6 +4879,51 @@ export interface paths {
 export type webhooks = Record<string, never>
 export interface components {
   schemas: {
+    BookingServiceCancelBookingBody: {
+      /** @description At most 500 characters. */
+      reason?: string
+    }
+    BookingServiceConfirmBookingBody: Record<string, never>
+    /**
+     * @description CreateBookingRequest books a slot by hand. Give a customer (and vehicle),
+     *     or a contact: a walk-in customer is then created at once, and a vehicle
+     *     from vehicle_plate.
+     */
+    BookingServiceCreateBookingBody: {
+      /** @description An active customer of the garage; when empty, contact is required. */
+      customerId?: string
+      /** @description One of the customer's vehicles; when empty, vehicle_plate is used. */
+      vehicleId?: string
+      contact?: components['schemas']['v1BookingContact']
+      /** @description The plate as typed, when no vehicle is picked. */
+      vehiclePlate?: string
+      /** @description 1 to 10 active jobs of the job catalogue. */
+      jobIds: string[]
+      /**
+       * Format: date-time
+       * @description A start of the slot list.
+       */
+      startsAt: string
+      /** @description What is wrong, at most 1000 characters. */
+      description?: string
+      /** @description Allow more bookings than the slot's capacity. */
+      overbook?: boolean
+    }
+    BookingServiceMarkBookingArrivedBody: Record<string, never>
+    BookingServiceMarkBookingNoShowBody: Record<string, never>
+    BookingServiceRejectBookingBody: {
+      /** @description Required, at most 500 characters. */
+      reason: string
+    }
+    BookingServiceRescheduleBookingBody: {
+      /**
+       * Format: date-time
+       * @description A start of the slot list.
+       */
+      startsAt: string
+      /** @description Allow more bookings than the slot's capacity. */
+      overbook?: boolean
+    }
     CatalogueServiceActivatePartBody: Record<string, never>
     CatalogueServiceAddPartImageBody: {
       /**
@@ -5199,6 +5493,203 @@ export interface components {
       /** @description Where an e-invoice is sent. */
       readonly invoiceEmail?: string
     }
+    /**
+     * @description BlockedPeriod is a holiday or closure: no slot overlapping it is offered
+     *     (FR-BKG-01). An existing booking inside it stays.
+     */
+    v1BlockedPeriod: {
+      readonly id?: string
+      readonly garageId?: string
+      /**
+       * Format: date-time
+       * @description Required on create; an update changes only the fields it names.
+       */
+      startsAt?: string
+      /**
+       * Format: date-time
+       * @description Required on create, after starts_at.
+       */
+      endsAt?: string
+      /** @description At most 200 characters. */
+      reason?: string
+      /** Format: date-time */
+      readonly createdAt?: string
+      /** Format: date-time */
+      readonly updatedAt?: string
+    }
+    /** @description Booking is one appointment (FR-BKG-05). */
+    v1Booking: {
+      readonly id?: string
+      readonly garageId?: string
+      status?: components['schemas']['v1BookingStatus']
+      source?: components['schemas']['v1BookingSource']
+      /** Format: date-time */
+      readonly startsAt?: string
+      /** Format: date-time */
+      readonly endsAt?: string
+      readonly customerId?: string
+      readonly vehicleId?: string
+      readonly contactName?: string
+      readonly contactEmail?: string
+      readonly contactPhone?: string
+      readonly vehiclePlate?: string
+      readonly jobIds?: string[]
+      readonly description?: string
+      /**
+       * Format: date-time
+       * @description Only on a booking that is not verified yet.
+       */
+      readonly holdExpiresAt?: string
+      /**
+       * @description "vi" or "en": the language of the e-mails to the contact. The value sets
+       *     of locale, cancelled_by, converted_to_type and reminder_channel are open:
+       *     a client shows any other value as it is.
+       */
+      readonly locale?: string
+      /** Format: date-time */
+      readonly confirmedAt?: string
+      /** Format: date-time */
+      readonly arrivedAt?: string
+      /**
+       * Format: date-time
+       * @description Set on every reschedule.
+       */
+      readonly rescheduledAt?: string
+      /** Format: date-time */
+      readonly reminderSentAt?: string
+      /** @description "customer" or "staff"; empty unless cancelled. */
+      readonly cancelledBy?: string
+      /** @description The reason of a rejection or cancellation. */
+      readonly statusReason?: string
+      /** @description "quote" or "repair_order" once converted (Release 14.2). */
+      readonly convertedToType?: string
+      readonly convertedToId?: string
+      /**
+       * @description The booking does not fit the garage's working hours as they are now:
+       *     the hours changed after it was made. The calendar shows a warning.
+       */
+      readonly outsideWorkingHours?: boolean
+      /** @description "email" when the contact has an address to receive notices, else "none". */
+      readonly reminderChannel?: string
+      /** Format: date-time */
+      readonly createdAt?: string
+      /** Format: date-time */
+      readonly updatedAt?: string
+    }
+    /** @description BookingContact is who a booking is for when no customer is picked. */
+    v1BookingContact: {
+      name?: string
+      email?: string
+      /** @description National or international form; returned in E.164. */
+      phone?: string
+    }
+    /**
+     * @description BookingSettings is a garage's booking rules (FR-BKG-01). A garage that
+     *     never saved them has booking off, no working hours, 60-minute slots,
+     *     capacity 2, a lead time of 120 minutes, 30 days of advance booking, a
+     *     cancellation window of 120 minutes and manual confirmation. An update
+     *     replaces all of it. It is refused (INVALID_ARGUMENT) when one of the fields
+     *     marked optional is missing, so that an incomplete request cannot switch
+     *     booking off or change a rule by accident; the others are checked by their
+     *     range (slot_minutes, capacity_per_slot and max_advance_days cannot be 0). A
+     *     missing slug clears the page address, missing working_hours close the
+     *     garage on every day, and a weekday listed twice is refused.
+     */
+    v1BookingSettings: {
+      /**
+       * @description Whether the garage takes bookings on its public page (Release 14.1).
+       *     Staff can always book by hand.
+       */
+      enabled?: boolean
+      /**
+       * @description The public page address, `/b/{slug}`: 3 to 60 characters of a-z, 0-9 and
+       *     "-", unique across garages and compared without case. Empty means none.
+       */
+      slug?: string
+      workingHours?: components['schemas']['v1WorkingDay'][]
+      /**
+       * Format: int32
+       * @description Length of a slot in minutes, 15 to 240.
+       */
+      slotMinutes?: number
+      /**
+       * Format: int32
+       * @description Vehicles taken at once in a slot, 1 to 50.
+       */
+      capacityPerSlot?: number
+      /**
+       * Format: int32
+       * @description A customer cannot book a start closer than this many minutes, 0 to 10080.
+       */
+      minLeadMinutes?: number
+      /**
+       * Format: int32
+       * @description A customer cannot book further ahead than this many days, 1 to 180.
+       *     Staff are not bound by it.
+       */
+      maxAdvanceDays?: number
+      /**
+       * Format: int32
+       * @description A customer cannot cancel or move a booking closer than this many
+       *     minutes to its start, 0 to 10080.
+       */
+      cancelWindowMinutes?: number
+      /** @description A verified public booking is confirmed without staff. */
+      autoConfirm?: boolean
+      /** @description Requires manual confirmation for a contact with 2 or more no-shows. */
+      manualAfterNoShows?: boolean
+      /** @description The garage's time zone, which hours and holidays follow. */
+      readonly timezone?: string
+    }
+    /**
+     * @description BookingSlot is one start the garage offers (FR-BKG-02), computed from the
+     *     settings and the existing bookings when asked; nothing is stored.
+     */
+    v1BookingSlot: {
+      /** Format: date-time */
+      readonly startsAt?: string
+      /** Format: date-time */
+      readonly endsAt?: string
+      /**
+       * Format: int32
+       * @description The garage's capacity per slot.
+       */
+      readonly capacity?: number
+      /**
+       * Format: int32
+       * @description Bookings that overlap the slot and hold a place; more than capacity
+       *     when staff overbooked it. The free places are capacity less taken.
+       */
+      readonly taken?: number
+    }
+    /**
+     * @description BookingSource is how a booking was made.
+     *
+     *      - BOOKING_SOURCE_PUBLIC: The public booking page (Release 14.1).
+     *      - BOOKING_SOURCE_STAFF: Staff created it by hand.
+     *      - BOOKING_SOURCE_APP: The Customer App (Release 16.4).
+     * @enum {string}
+     */
+    v1BookingSource: 'BOOKING_SOURCE_PUBLIC' | 'BOOKING_SOURCE_STAFF' | 'BOOKING_SOURCE_APP'
+    /**
+     * @description BookingStatus is the state of a booking (LLD Section 12.5).
+     *
+     *      - BOOKING_STATUS_PENDING_VERIFICATION: A public booking whose e-mail is not verified yet (Release 14.1); it
+     *     holds its slot for 15 minutes.
+     *      - BOOKING_STATUS_REQUESTED: Waits for staff to confirm or reject.
+     *      - BOOKING_STATUS_ARRIVED: The customer came to the garage.
+     *      - BOOKING_STATUS_CONVERTED: Turned into a quote or repair order (Release 14.2).
+     * @enum {string}
+     */
+    v1BookingStatus:
+      | 'BOOKING_STATUS_PENDING_VERIFICATION'
+      | 'BOOKING_STATUS_REQUESTED'
+      | 'BOOKING_STATUS_CONFIRMED'
+      | 'BOOKING_STATUS_REJECTED'
+      | 'BOOKING_STATUS_ARRIVED'
+      | 'BOOKING_STATUS_CONVERTED'
+      | 'BOOKING_STATUS_CANCELLED'
+      | 'BOOKING_STATUS_NO_SHOW'
     v1CancelGoodsReceiptResponse: {
       goodsReceipt?: components['schemas']['v1GoodsReceipt']
     }
@@ -5652,6 +6143,7 @@ export interface components {
     v1DeclinePlatformInvitationResponse: {
       invitation?: components['schemas']['v1PlatformInvitation']
     }
+    v1DeleteBlockedPeriodResponse: Record<string, never>
     v1DeleteCustomerResponse: {
       outcome?: components['schemas']['v1DeleteOutcome']
     }
@@ -5802,6 +6294,8 @@ export interface components {
      *      - FEATURE_DOCUMENTS: Core since 12.1: never returned, refused on write.
      *      - FEATURE_REPORTS: Revenue, technician and profit reports.
      *      - FEATURE_RECEIVABLES: Receivables and payables.
+     *      - FEATURE_BOOKING: Booking: settings, the calendar and manual bookings (Release 14.0); the
+     *     public booking page follows in Release 14.1.
      * @enum {string}
      */
     v1Feature:
@@ -5813,6 +6307,7 @@ export interface components {
       | 'FEATURE_DOCUMENTS'
       | 'FEATURE_REPORTS'
       | 'FEATURE_RECEIVABLES'
+      | 'FEATURE_BOOKING'
     /**
      * @description File is one uploaded object registered in the garage's file registry.
      *     Business records refer to a file by id, never by URL, so a CDN or bucket
@@ -6050,6 +6545,19 @@ export interface components {
     }
     v1GetSettlementResponse: {
       settlement?: components['schemas']['v1Settlement']
+    }
+    /** @description Whether the garage should count its stock. */
+    v1GetStockCountRecommendationResponse: {
+      /**
+       * @description True from the moment the plan changed to one that includes inventory
+       *     after one that did not, until a stock count of the garage is completed.
+       */
+      recommended?: boolean
+      /**
+       * Format: date-time
+       * @description When the recommendation started; unset when recommended is false.
+       */
+      since?: string
     }
     v1GetStockCountResponse: {
       stockCount?: components['schemas']['v1StockCount']
@@ -6402,6 +6910,23 @@ export interface components {
       data?: components['schemas']['v1Plan'][]
       /** @description Every excludable feature, in display order. */
       featureCatalogue?: components['schemas']['v1Feature'][]
+    }
+    v1ListBlockedPeriodsResponse: {
+      /** @description Oldest start first. */
+      data?: components['schemas']['v1BlockedPeriod'][]
+    }
+    v1ListBookingSlotsResponse: {
+      /**
+       * @description Earliest first. A closed day, a blocked period and a slot in the past
+       *     have none.
+       */
+      data?: components['schemas']['v1BookingSlot'][]
+      timezone?: string
+    }
+    v1ListBookingsResponse: {
+      /** @description Earliest start first. */
+      data?: components['schemas']['v1Booking'][]
+      timezone?: string
     }
     v1ListContactRequestsResponse: {
       /** @description Newest first. */
@@ -7108,6 +7633,12 @@ export interface components {
      *     Release 7.1). Held by managers and inventory staff by default.
      *      - PERMISSION_INVENTORY_COUNT: Create, merge, complete and cancel stock counts (FR-INV-12, Release 7.1).
      *     Held by managers and inventory staff by default.
+     *      - PERMISSION_BOOKING_READ: See the booking calendar and the slots (Release 14.0, FR-BKG-05). Held by
+     *     managers, service advisors and accountants by default. The booking settings
+     *     are changed with PERMISSION_GARAGE_WRITE.
+     *      - PERMISSION_BOOKING_WRITE: Make bookings by hand, and confirm, reject, mark arrived or no-show,
+     *     reschedule and cancel them. Held by managers and service advisors by
+     *     default.
      * @enum {string}
      */
     v1Permission:
@@ -7134,6 +7665,8 @@ export interface components {
       | 'PERMISSION_INVENTORY_COST_READ'
       | 'PERMISSION_INVENTORY_ADJUST'
       | 'PERMISSION_INVENTORY_COUNT'
+      | 'PERMISSION_BOOKING_READ'
+      | 'PERMISSION_BOOKING_WRITE'
     /** @description PermissionInfo describes one catalog entry. */
     v1PermissionInfo: {
       permission?: components['schemas']['v1Permission']
@@ -9431,6 +9964,14 @@ export interface components {
       readonly averageTurnaroundMinutes?: string
     }
     /**
+     * @description TimeRange is a span of one local day, "HH:MM" on a 24-hour clock in the
+     *     garage's time zone. The end is after the start and may be "24:00".
+     */
+    v1TimeRange: {
+      start?: string
+      end?: string
+    }
+    /**
      * @description TransactionKind is a kind of business document a plan may count against
      *     its daily transaction limit.
      * @enum {string}
@@ -9711,6 +10252,18 @@ export interface components {
       settlement?: components['schemas']['v1Settlement']
     }
     /**
+     * @description Weekday names a day of the week, Monday first (ISO 8601).
+     * @enum {string}
+     */
+    v1Weekday:
+      | 'WEEKDAY_MONDAY'
+      | 'WEEKDAY_TUESDAY'
+      | 'WEEKDAY_WEDNESDAY'
+      | 'WEEKDAY_THURSDAY'
+      | 'WEEKDAY_FRIDAY'
+      | 'WEEKDAY_SATURDAY'
+      | 'WEEKDAY_SUNDAY'
+    /**
      * @description WorkOrder is a repair order with the lines assigned to the signed-in
      *     technician (FR-TAPP-01).
      */
@@ -9727,6 +10280,15 @@ export interface components {
       readonly createdAt?: string
       /** @description Only the lines assigned to the technician, in the order's line order. */
       readonly lines?: components['schemas']['v1RepairOrderLine'][]
+    }
+    /**
+     * @description WorkingDay lists the ranges a garage takes bookings on one weekday. A
+     *     weekday that is missing, or has no range, is closed. At most 6 ranges per
+     *     day; they may not overlap.
+     */
+    v1WorkingDay: {
+      weekday?: components['schemas']['v1Weekday']
+      ranges?: components['schemas']['v1TimeRange'][]
     }
     /**
      * @description WriteOff is a numbered document that reduces stock at average cost
@@ -9840,6 +10402,11 @@ export interface components {
     v1Garage: {
       content: {
         'application/json': components['schemas']['v1Garage']
+      }
+    }
+    v1BlockedPeriod: {
+      content: {
+        'application/json': components['schemas']['v1BlockedPeriod']
       }
     }
     v1Customer: {
@@ -11730,6 +12297,575 @@ export interface operations {
       }
     }
   }
+  BookingSettingsService_ListBlockedPeriods: {
+    parameters: {
+      query?: {
+        /** @description Periods that already ended are hidden unless asked for. */
+        includePast?: boolean
+      }
+      header?: never
+      path: {
+        garageId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description A successful response. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1ListBlockedPeriodsResponse']
+        }
+      }
+      /** @description Error (API Specification Section 1.1). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1ErrorResponse']
+        }
+      }
+    }
+  }
+  BookingSettingsService_CreateBlockedPeriod: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        garageId: string
+      }
+      cookie?: never
+    }
+    requestBody: components['requestBodies']['v1BlockedPeriod']
+    responses: {
+      /** @description A successful response. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1BlockedPeriod']
+        }
+      }
+      /** @description Error (API Specification Section 1.1). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1ErrorResponse']
+        }
+      }
+    }
+  }
+  BookingSettingsService_DeleteBlockedPeriod: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        garageId: string
+        periodId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description A successful response. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1DeleteBlockedPeriodResponse']
+        }
+      }
+      /** @description Error (API Specification Section 1.1). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1ErrorResponse']
+        }
+      }
+    }
+  }
+  BookingSettingsService_UpdateBlockedPeriod: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        garageId: string
+        periodId: string
+      }
+      cookie?: never
+    }
+    requestBody: components['requestBodies']['v1BlockedPeriod']
+    responses: {
+      /** @description A successful response. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1BlockedPeriod']
+        }
+      }
+      /** @description Error (API Specification Section 1.1). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1ErrorResponse']
+        }
+      }
+    }
+  }
+  BookingSettingsService_GetBookingSettings: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        garageId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description A successful response. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1BookingSettings']
+        }
+      }
+      /** @description Error (API Specification Section 1.1). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1ErrorResponse']
+        }
+      }
+    }
+  }
+  BookingSettingsService_UpdateBookingSettings: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        garageId: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['v1BookingSettings']
+      }
+    }
+    responses: {
+      /** @description A successful response. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1BookingSettings']
+        }
+      }
+      /** @description Error (API Specification Section 1.1). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1ErrorResponse']
+        }
+      }
+    }
+  }
+  BookingService_ListBookingSlots: {
+    parameters: {
+      query: {
+        /** @description First local day, "YYYY-MM-DD" in the garage's time zone. */
+        from: string
+        /** @description Exclusive, "YYYY-MM-DD"; at most 14 days after from. */
+        to: string
+      }
+      header?: never
+      path: {
+        garageId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description A successful response. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1ListBookingSlotsResponse']
+        }
+      }
+      /** @description Error (API Specification Section 1.1). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1ErrorResponse']
+        }
+      }
+    }
+  }
+  BookingService_ListBookings: {
+    parameters: {
+      query: {
+        /** @description First local day, "YYYY-MM-DD" in the garage's time zone. */
+        from: string
+        /** @description Exclusive, "YYYY-MM-DD"; at most 62 days after from. */
+        to: string
+        /**
+         * @description Only this status; unspecified lists every status except
+         *     pending_verification.
+         *
+         *      - BOOKING_STATUS_PENDING_VERIFICATION: A public booking whose e-mail is not verified yet (Release 14.1); it
+         *     holds its slot for 15 minutes.
+         *      - BOOKING_STATUS_REQUESTED: Waits for staff to confirm or reject.
+         *      - BOOKING_STATUS_ARRIVED: The customer came to the garage.
+         *      - BOOKING_STATUS_CONVERTED: Turned into a quote or repair order (Release 14.2).
+         */
+        status?:
+          | 'BOOKING_STATUS_PENDING_VERIFICATION'
+          | 'BOOKING_STATUS_REQUESTED'
+          | 'BOOKING_STATUS_CONFIRMED'
+          | 'BOOKING_STATUS_REJECTED'
+          | 'BOOKING_STATUS_ARRIVED'
+          | 'BOOKING_STATUS_CONVERTED'
+          | 'BOOKING_STATUS_CANCELLED'
+          | 'BOOKING_STATUS_NO_SHOW'
+      }
+      header?: never
+      path: {
+        garageId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description A successful response. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1ListBookingsResponse']
+        }
+      }
+      /** @description Error (API Specification Section 1.1). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1ErrorResponse']
+        }
+      }
+    }
+  }
+  BookingService_CreateBooking: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        garageId: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BookingServiceCreateBookingBody']
+      }
+    }
+    responses: {
+      /** @description A successful response. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1Booking']
+        }
+      }
+      /** @description Error (API Specification Section 1.1). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1ErrorResponse']
+        }
+      }
+    }
+  }
+  BookingService_GetBooking: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        garageId: string
+        bookingId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description A successful response. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1Booking']
+        }
+      }
+      /** @description Error (API Specification Section 1.1). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1ErrorResponse']
+        }
+      }
+    }
+  }
+  BookingService_CancelBooking: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        garageId: string
+        bookingId: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BookingServiceCancelBookingBody']
+      }
+    }
+    responses: {
+      /** @description A successful response. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1Booking']
+        }
+      }
+      /** @description Error (API Specification Section 1.1). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1ErrorResponse']
+        }
+      }
+    }
+  }
+  BookingService_ConfirmBooking: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        garageId: string
+        bookingId: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BookingServiceConfirmBookingBody']
+      }
+    }
+    responses: {
+      /** @description A successful response. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1Booking']
+        }
+      }
+      /** @description Error (API Specification Section 1.1). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1ErrorResponse']
+        }
+      }
+    }
+  }
+  BookingService_MarkBookingArrived: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        garageId: string
+        bookingId: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BookingServiceMarkBookingArrivedBody']
+      }
+    }
+    responses: {
+      /** @description A successful response. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1Booking']
+        }
+      }
+      /** @description Error (API Specification Section 1.1). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1ErrorResponse']
+        }
+      }
+    }
+  }
+  BookingService_MarkBookingNoShow: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        garageId: string
+        bookingId: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BookingServiceMarkBookingNoShowBody']
+      }
+    }
+    responses: {
+      /** @description A successful response. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1Booking']
+        }
+      }
+      /** @description Error (API Specification Section 1.1). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1ErrorResponse']
+        }
+      }
+    }
+  }
+  BookingService_RejectBooking: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        garageId: string
+        bookingId: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BookingServiceRejectBookingBody']
+      }
+    }
+    responses: {
+      /** @description A successful response. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1Booking']
+        }
+      }
+      /** @description Error (API Specification Section 1.1). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1ErrorResponse']
+        }
+      }
+    }
+  }
+  BookingService_RescheduleBooking: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        garageId: string
+        bookingId: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BookingServiceRescheduleBookingBody']
+      }
+    }
+    responses: {
+      /** @description A successful response. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1Booking']
+        }
+      }
+      /** @description Error (API Specification Section 1.1). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1ErrorResponse']
+        }
+      }
+    }
+  }
   CustomerService_ListCustomers: {
     parameters: {
       query?: {
@@ -12916,6 +14052,37 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['apiHttpBody']
+        }
+      }
+      /** @description Error (API Specification Section 1.1). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1ErrorResponse']
+        }
+      }
+    }
+  }
+  InventoryService_GetStockCountRecommendation: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        garageId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description A successful response. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1GetStockCountRecommendationResponse']
         }
       }
       /** @description Error (API Specification Section 1.1). */

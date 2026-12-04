@@ -8,6 +8,11 @@
 import type { APIRequestContext } from '@playwright/test'
 import { jsonRequest, query } from './http.js'
 import type {
+  BlockedPeriod,
+  Booking,
+  BookingSettings,
+  BookingSlot,
+  BookingStatus,
   MfaEnrollment,
   MfaStatus,
   PlanPaymentRequest,
@@ -116,6 +121,17 @@ export type EditLineInput = Partial<{
   enteredQuantity: string
   unitPrice: string
 }>
+/** A manual booking (FR-BKG-05): an existing customer and vehicle, or a contact typed in with the plate. */
+export type BookingInput = {
+  customerId?: string
+  vehicleId?: string
+  contact?: { name: string; email?: string; phone?: string }
+  vehiclePlate?: string
+  jobIds: string[]
+  startsAt: string
+  description?: string
+  overbook?: boolean
+}
 export type CreateRepairOrderInput = { vehicleId: string; lines: RepairOrderLineInput[] }
 export type UpdateLineInput = { status: RepairOrderLineStatus; assignedTechnicianIds: string[] }
 export type PartInput = {
@@ -877,6 +893,49 @@ export class ApiClient {
   /** Makes a part's supplier its default, so low-stock orders go to it. */
   putPartSuppliers(garageId: string, partId: string, suppliers: Array<{ supplierId: string; isDefault?: boolean }>): Promise<unknown> {
     return this.put(`/v1/garages/${garageId}/parts/${partId}/suppliers`, { data: suppliers })
+  }
+
+  // ---- Release 14.0: booking -------------------------------------------------------
+
+  getBookingSettings(garageId: string): Promise<BookingSettings> {
+    return this.get(`/v1/garages/${garageId}/booking-settings`)
+  }
+
+  /** PUT replaces every rule: send the whole settings (the time zone is read only). */
+  saveBookingSettings(garageId: string, settings: Omit<BookingSettings, 'timezone'>): Promise<BookingSettings> {
+    return this.put(`/v1/garages/${garageId}/booking-settings`, settings)
+  }
+
+  createBlockedPeriod(garageId: string, input: { startsAt: string; endsAt: string; reason?: string }): Promise<BlockedPeriod> {
+    return this.post(`/v1/garages/${garageId}/booking-blocked-periods`, input)
+  }
+
+  /** The free places of the local days from `from` up to, not including, `to` (YYYY-MM-DD, at most 14 days). */
+  async listBookingSlots(garageId: string, from: string, to: string): Promise<BookingSlot[]> {
+    const result = await this.get<{ data?: BookingSlot[] }>(`/v1/garages/${garageId}/booking-slots${query({ from, to })}`)
+    return result.data ?? []
+  }
+
+  /** A manual booking; it needs an Idempotency-Key, one per user action. */
+  createBooking(garageId: string, input: BookingInput, idempotencyKey: string = newIdempotencyKey()): Promise<Booking> {
+    return this.postIdempotent(`/v1/garages/${garageId}/bookings`, input, idempotencyKey)
+  }
+
+  async listBookings(garageId: string, from: string, to: string, status?: BookingStatus): Promise<Booking[]> {
+    const result = await this.get<{ data?: Booking[] }>(`/v1/garages/${garageId}/bookings${query({ from, to, status })}`)
+    return result.data ?? []
+  }
+
+  getBooking(garageId: string, bookingId: string): Promise<Booking> {
+    return this.get(`/v1/garages/${garageId}/bookings/${bookingId}`)
+  }
+
+  confirmBooking(garageId: string, bookingId: string): Promise<Booking> {
+    return this.post(`/v1/garages/${garageId}/bookings/${bookingId}:confirm`)
+  }
+
+  cancelBooking(garageId: string, bookingId: string, reason?: string): Promise<Booking> {
+    return this.post(`/v1/garages/${garageId}/bookings/${bookingId}:cancel`, reason ? { reason } : {})
   }
 }
 

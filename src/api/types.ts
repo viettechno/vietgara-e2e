@@ -90,3 +90,10 @@ export type PaymentOutVoucher = Schemas['v1PaymentOutVoucher']
 export type SupplierPayable = Schemas['v1SupplierPayable']
 export type PurchaseOrder = Schemas['v1PurchaseOrder']
 export type DataRequest = Schemas['v1DataRequest']
+
+// Release 14.0: booking.
+export type Booking = Schemas['v1Booking']
+export type BookingStatus = Schemas['v1BookingStatus']
+export type BookingSettings = Schemas['v1BookingSettings']
+export type BookingSlot = Schemas['v1BookingSlot']
+export type BlockedPeriod = Schemas['v1BlockedPeriod']

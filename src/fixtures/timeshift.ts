@@ -62,3 +62,11 @@ export function expireCreditEntry(ownerEmail: string, note: string): Promise<voi
     [ownerEmail, note],
   )
 }
+
+/**
+ * Turns a staff booking (which starts confirmed) into one that waits for staff, as the public page makes them from
+ * Release 14.1 (E2E-BKG-006/007); the same setup as the blackbox suite's BookingRequested.
+ */
+export function bookingRequested(bookingId: string): Promise<void> {
+  return run(`UPDATE bookings SET status = 'requested', confirmed_at = NULL WHERE id = $1::uuid`, [bookingId])
+}
