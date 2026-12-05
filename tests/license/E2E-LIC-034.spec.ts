@@ -1,11 +1,8 @@
 // E2E-LIC-034 · A user with no garage at all sees the no-plan message and cannot start a payment request
 // docs: vietgara-docs/docs/en/05-Testing/E2E_Scenarios/03_License_Subscription.md
 import { expect, test } from '../../src/fixtures/index.js'
+import { noPlanMessage } from '../../src/fixtures/license.js'
 import { SubscriptionPage } from '../../src/pages/license/SubscriptionPage.js'
-
-// The text is "... to start a {n}-day free trial." in the docs. The web gets {n} from the public plan list, which
-// leaves the trial plan out, so it shows the variant without the number: both are accepted until that is fixed.
-const NO_PLAN = /You have no plan yet\. Create your first garage to start (a \d+-day|your) free trial\./
 
 test('E2E-LIC-034 a user with no garage sees the no-plan message and cannot start a payment request', async ({
   page,
@@ -22,9 +19,10 @@ test('E2E-LIC-034 a user with no garage sees the no-plan message and cannot star
   // Step 1: the no-plan message with a way to create the first garage, and nothing to choose, no meters, no banner.
   await signIn(user.session)
   const subscription = new SubscriptionPage(page)
+  const noPlan = await noPlanMessage(user.api)
   await subscription.goto()
   const main = page.locator('#main')
-  await expect(main.getByText(NO_PLAN)).toBeVisible()
+  await expect(main.getByText(noPlan, { exact: true })).toBeVisible()
   await expect(main.getByRole('link', { name: 'Create a garage' })).toBeVisible()
   await expect(main.getByRole('button', { name: 'Choose this plan' })).toHaveCount(0)
   await expect(main.getByRole('button', { name: 'Renew' })).toHaveCount(0)

@@ -5,11 +5,8 @@
 // garage in the Garages page and reads the trial it started: plan, status, usage, the offered plans and the banner.
 import { expect, test } from '../../src/fixtures/index.js'
 import { GaragesPage } from '../../src/pages/garages/GaragesPage.js'
+import { noPlanMessage } from '../../src/fixtures/license.js'
 import { SubscriptionPage } from '../../src/pages/license/SubscriptionPage.js'
-
-// The text is "... to start a {n}-day free trial." in the docs. The web gets {n} from the public plan list, which
-// leaves the trial plan out, so it shows the variant without the number: both are accepted until that is fixed.
-const NO_PLAN = /You have no plan yet\. Create your first garage to start (a \d+-day|your) free trial\./
 
 test('E2E-LIC-001 a new owner gets no trial at sign-up; the trial starts with the first garage', async ({ page, signIn, freshOwner }) => {
   const owner = await freshOwner('lic001')
@@ -18,9 +15,10 @@ test('E2E-LIC-001 a new owner gets no trial at sign-up; the trial starts with th
   // Steps 1 and 2: no subscription yet, in the API and on the page.
   await expect(owner.api.getMySubscription()).rejects.toMatchObject({ status: 404, code: 'SUBSCRIPTION_NOT_FOUND' })
   const subscription = new SubscriptionPage(page)
+  const noPlan = await noPlanMessage(owner.api)
   await subscription.goto()
   const main = page.locator('#main')
-  await expect(main.getByText(NO_PLAN)).toBeVisible()
+  await expect(main.getByText(noPlan, { exact: true })).toBeVisible()
   await expect(main.getByRole('link', { name: 'Create a garage' })).toBeVisible()
   await expect(main.getByRole('button', { name: 'Choose this plan' })).toHaveCount(0)
   await expect(main.getByText('Counted documents today', { exact: true })).toHaveCount(0)

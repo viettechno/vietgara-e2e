@@ -25,6 +25,7 @@ import type {
   Garage,
   GoodsReceipt,
   Invitation,
+  ListPlansResponse,
   Job,
   ListResponse,
   PackagingUnit,
@@ -289,7 +290,7 @@ export class ApiClient {
 
   // ---- License (FRD 3.4) -------------------------------------------------
 
-  listPlans(): Promise<ListResponse<Plan>> {
+  listPlans(): Promise<ListPlansResponse> {
     return this.get('/v1/plans')
   }
 

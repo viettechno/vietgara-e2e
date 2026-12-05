@@ -21,6 +21,7 @@ export type Role = Schemas['v1Role']
 export type StaffGroup = Schemas['v1StaffGroup']
 export type Permission = Schemas['v1Permission']
 export type Plan = Schemas['v1Plan']
+export type ListPlansResponse = Schemas['v1ListPlansResponse']
 export type Subscription = Schemas['v1Subscription']
 export type PlanPaymentRequest = Schemas['v1PlanPaymentRequest']
 export type CreditLedgerEntry = {
