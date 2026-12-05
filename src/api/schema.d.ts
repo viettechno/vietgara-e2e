@@ -7058,6 +7058,13 @@ export interface components {
       data?: components['schemas']['v1Plan'][]
       /** @description Every excludable feature, in display order. */
       featureCatalogue?: components['schemas']['v1Feature'][]
+      /**
+       * Format: int32
+       * @description Length in days of the trial every new owner starts with their first garage
+       *     (the trial plan's trial_days, FR-LIC-01); 0 when there is no trial plan.
+       *     The trial plan itself is not in data.
+       */
+      trialDays?: number
     }
     v1ListPlatformAuditLogResponse: {
       /** @description Newest first. */
