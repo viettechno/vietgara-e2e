@@ -821,6 +821,28 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/garages/{garageId}/bookable-jobs': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Release 14.1: the active jobs a booking can name, without prices unless the
+     *     garage shows reference prices. It serves the staff booking form, so
+     *     creating a booking needs booking.write only and not quote.read. Needs
+     *     booking.read.
+     */
+    get: operations['BookingService_ListBookableJobs']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/garages/{garageId}/booking-blocked-periods': {
     parameters: {
       query?: never
@@ -967,7 +989,10 @@ export interface paths {
     }
     get?: never
     put?: never
-    /** requested to confirmed. */
+    /**
+     * requested to confirmed. A booking whose customer is deactivated is refused
+     *     (FAILED_PRECONDITION, CUSTOMER_INACTIVE) until the customer is reactivated.
+     */
     post: operations['BookingService_ConfirmBooking']
     delete?: never
     options?: never
@@ -4186,6 +4211,22 @@ export interface paths {
     patch: operations['UserService_UpdateMe']
     trace?: never
   }
+  '/api/v1/me/booking-owner-page': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['BookingOwnerService_GetBookingOwnerPage']
+    put: operations['BookingOwnerService_UpdateBookingOwnerPage']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/me/garage-links': {
     parameters: {
       query?: never
@@ -4747,6 +4788,144 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/public/booking-owners/{slug}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** The owner's chain page: the garages that take bookings now. */
+    get: operations['PublicBookingService_GetPublicBookingOwnerPage']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/public/booking-pages/{slug}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** The garage's card, its active jobs and the rules. */
+    get: operations['PublicBookingService_GetPublicBookingPage']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/public/booking-pages/{slug}/bookings': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Holds the slot for 15 minutes as pending_verification and e-mails a
+     *     six-digit code. 428 CAPTCHA_REQUIRED while the captcha is on and no valid
+     *     token is sent; 409 BOOKING_SLOT_FULL, BOOKING_LIMIT_GARAGE or
+     *     BOOKING_LIMIT_PLATFORM; 429 BOOKING_CODE_LIMIT when the address has had 6
+     *     codes in the last hour (nothing is sent, no booking is made). Answers 201.
+     */
+    post: operations['PublicBookingService_CreatePublicBooking']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/public/booking-pages/{slug}/slots': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Free starts only (14 days at most). */
+    get: operations['PublicBookingService_ListPublicSlots']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/public/bookings/{bookingId}:resend-code': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * A new code, once resend_available_at has passed (429 OTP_RESEND_TOO_SOON
+     *     before). A booking has at most 4 codes, the first and 3 resends: the next is
+     *     429 BOOKING_CODE_LIMIT (start the booking again), as is the 7th code of one
+     *     address in an hour; the booking keeps its hold until it ends.
+     */
+    post: operations['PublicBookingService_ResendBookingCode']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/public/bookings/{bookingId}:verify': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Checks the code and makes the booking real: requested or confirmed, with
+     *     its customer and vehicle. 422 OTP_INVALID or OTP_EXPIRED, 429
+     *     OTP_TOO_MANY_ATTEMPTS, 410 BOOKING_HOLD_EXPIRED, 409 BOOKING_SLOT_FULL,
+     *     BOOKING_LIMIT_GARAGE or BOOKING_LIMIT_PLATFORM.
+     */
+    post: operations['PublicBookingService_VerifyPublicBooking']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/public/bookings:get': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * The booking of a manage token, read-only once it is terminal or started.
+     *     A POST so that the token stays out of the URL.
+     */
+    post: operations['PublicBookingService_GetPublicBooking']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/public/data-requests': {
     parameters: {
       query?: never
@@ -5197,6 +5376,32 @@ export interface components {
     PlatformAccessServiceAcceptPlatformInvitationBody: Record<string, never>
     PlatformAccessServiceDeclinePlatformInvitationBody: Record<string, never>
     PlatformStaffServiceRevokePlatformInvitationBody: Record<string, never>
+    PublicBookingServiceCreatePublicBookingBody: {
+      contact: components['schemas']['v1BookingContact']
+      /** @description The plate as typed. */
+      vehiclePlate: string
+      /** @description 1 to 10 active jobs of the page. */
+      jobIds: string[]
+      /**
+       * Format: date-time
+       * @description A start of the free slot list.
+       */
+      startsAt: string
+      /** @description What is wrong, at most 1000 characters. */
+      description?: string
+      /** @description "vi" or "en": the language of the page and of the e-mails; empty is "vi". */
+      locale?: string
+      /**
+       * @description The Cloudflare Turnstile token, once the server asks for it
+       *     (428 CAPTCHA_REQUIRED).
+       */
+      captchaToken?: string
+    }
+    PublicBookingServiceResendBookingCodeBody: Record<string, never>
+    PublicBookingServiceVerifyPublicBookingBody: {
+      /** @description The six digits e-mailed to the contact. */
+      code: string
+    }
     PublicQuoteServiceDecidePublicQuoteBody: {
       decisions: components['schemas']['v1QuoteLineDecisionInput'][]
     }
@@ -5526,6 +5731,27 @@ export interface components {
       /** Format: date-time */
       readonly updatedAt?: string
     }
+    /**
+     * @description BookableJob is an active job a booking can name (Release 14.1, LLD 12.7 and
+     *     12.15 D12).
+     */
+    v1BookableJob: {
+      id?: string
+      name?: string
+      category?: string
+      /**
+       * Format: int32
+       * @description Minutes the job is expected to take; 0 when the catalogue gives none.
+       */
+      durationMinutes?: number
+      /**
+       * Format: int64
+       * @description The labor price in the garage's currency, as a reference ("from X VND,
+       *     labor only, parts not included"). Only present while the garage has
+       *     switched on show_reference_prices.
+       */
+      laborPrice?: string
+    }
     /** @description Booking is one appointment (FR-BKG-05). */
     v1Booking: {
       readonly id?: string
@@ -5584,6 +5810,25 @@ export interface components {
       readonly createdAt?: string
       /** Format: date-time */
       readonly updatedAt?: string
+      /**
+       * @description Release 14.1 (LLD 12.6, D7, D35): the typed phone of a public booking
+       *     belongs to this other customer of the garage, so it was not attached to
+       *     the booking's own customer. Empty when there is no such flag. Staff decide.
+       */
+      readonly phoneConflictCustomerId?: string
+      /**
+       * @description Release 14.1 (LLD 12.6, D7): the booking's customer is deactivated now. A
+       *     public booking whose verified e-mail matches such a customer stays
+       *     requested; confirming it is refused (FAILED_PRECONDITION,
+       *     CUSTOMER_INACTIVE) until staff reactivate the customer.
+       */
+      readonly customerDeactivated?: boolean
+      /**
+       * @description Release 14.1 (FR-BKG-10): the file ids of the photos the customer added, in
+       *     the order they were added; view them through the file service. Filled by
+       *     GetBooking only, empty in the calendar list.
+       */
+      readonly photoFileIds?: string[]
     }
     /** @description BookingContact is who a booking is for when no customer is picked. */
     v1BookingContact: {
@@ -5593,10 +5838,25 @@ export interface components {
       phone?: string
     }
     /**
+     * @description BookingOwnerPage is the owner-level booking page, `/b/o/{slug}` (Release
+     *     14.1, FR-BKG-11, D15). It lists the owner's garages whose booking is on and
+     *     whose plan includes booking.
+     */
+    v1BookingOwnerPage: {
+      /**
+       * @description 3 to 60 characters of a-z, 0-9 and "-", unique across owners and compared
+       *     without case. Empty means the owner has no page.
+       */
+      slug?: string
+      /** @description The garages the page lists now, by name. Output only. */
+      readonly garages?: components['schemas']['v1OwnerPageGarage'][]
+    }
+    /**
      * @description BookingSettings is a garage's booking rules (FR-BKG-01). A garage that
      *     never saved them has booking off, no working hours, 60-minute slots,
      *     capacity 2, a lead time of 120 minutes, 30 days of advance booking, a
-     *     cancellation window of 120 minutes and manual confirmation. An update
+     *     cancellation window of 120 minutes, manual confirmation and reference
+     *     prices off. An update
      *     replaces all of it. It is refused (INVALID_ARGUMENT) when one of the fields
      *     marked optional is missing, so that an incomplete request cannot switch
      *     booking off or change a rule by accident; the others are checked by their
@@ -5649,6 +5909,14 @@ export interface components {
       manualAfterNoShows?: boolean
       /** @description The garage's time zone, which hours and holidays follow. */
       readonly timezone?: string
+      /**
+       * @description Show the labor price of each job on the public booking page, as a
+       *     reference (Release 14.1, LLD 12.15 D12). Off by default. Presence is
+       *     tracked: an update that leaves it out keeps the stored value, so an older
+       *     client never switches the reference prices off; the other optional fields
+       *     are required, this one is not.
+       */
+      showReferencePrices?: boolean
     }
     /**
      * @description BookingSlot is one start the garage offers (FR-BKG-02), computed from the
@@ -5883,6 +6151,29 @@ export interface components {
        *     on the PC (PairPrintAgent); single use, valid for 15 minutes.
        */
       pairingCode?: string
+    }
+    /**
+     * @description CreatePublicBookingResponse is the pending booking and the timing of its
+     *     code.
+     */
+    v1CreatePublicBookingResponse: {
+      id?: string
+      /**
+       * Format: date-time
+       * @description The slot is held until then (15 minutes); verifying later is refused with
+       *     410 BOOKING_HOLD_EXPIRED.
+       */
+      holdExpiresAt?: string
+      /**
+       * Format: date-time
+       * @description The code is valid until then (10 minutes).
+       */
+      codeExpiresAt?: string
+      /**
+       * Format: date-time
+       * @description A new code can be asked for from then on (30 seconds).
+       */
+      resendAvailableAt?: string
     }
     v1CreatePurchaseOrdersFromLowStockResponse: {
       /** @description One draft order per supplier. */
@@ -6534,6 +6825,10 @@ export interface components {
        */
       ordersWithoutCost?: number
     }
+    v1GetPublicBookingRequest: {
+      /** @description The token of the manage link, read from the URL fragment. */
+      manageToken: string
+    }
     v1GetPublicQuoteResponse: {
       quote?: components['schemas']['v1PublicQuote']
     }
@@ -6937,6 +7232,10 @@ export interface components {
       /** @description Oldest start first. */
       data?: components['schemas']['v1BlockedPeriod'][]
     }
+    v1ListBookableJobsResponse: {
+      /** @description The active jobs by name. */
+      data?: components['schemas']['v1BookableJob'][]
+    }
     v1ListBookingSlotsResponse: {
       /**
        * @description Earliest first. A closed day, a blocked period and a slot in the past
@@ -7097,6 +7396,14 @@ export interface components {
     v1ListPrintersResponse: {
       /** @description Every printer of the garage, by name; at most 20. */
       printers?: components['schemas']['v1Printer'][]
+    }
+    v1ListPublicSlotsResponse: {
+      /**
+       * @description Earliest first; only starts with a free place, after the lead time and
+       *     within the maximum advance.
+       */
+      data?: components['schemas']['v1PublicSlot'][]
+      timezone?: string
     }
     v1ListPurchaseOrdersResponse: {
       data?: components['schemas']['v1PurchaseOrder'][]
@@ -7304,6 +7611,15 @@ export interface components {
      *      - NOTIFICATION_TYPE_PAYMENT_REMINDER: Release 11.0 (FR-REC-03): a reminder that a settlement is overdue.
      *      - NOTIFICATION_TYPE_PURCHASE_ORDER: Release 11.0 (FR-INV-16): a purchase order e-mailed to a supplier. Not
      *     switchable: it appears in the log only, never in the settings.
+     *      - NOTIFICATION_TYPE_BOOKING_CODE: Release 14.1 (FR-BKG-04): the six-digit code that verifies a public
+     *     booking's e-mail. Not switchable: it appears in the log only, never in the
+     *     settings.
+     *      - NOTIFICATION_TYPE_BOOKING_RECEIVED: Release 14.1 (FR-BKG-06): the customer's request was received (a verified
+     *     public booking that waits for staff). Essential.
+     *      - NOTIFICATION_TYPE_BOOKING_CONFIRMED: Release 14.1: the booking was confirmed. Essential.
+     *      - NOTIFICATION_TYPE_BOOKING_REJECTED: Release 14.1: the booking was rejected. Essential.
+     *      - NOTIFICATION_TYPE_BOOKING_NEW_STAFF: Release 14.1: staff with booking.write, and the owner, are told of a new
+     *     request, or of a public booking confirmed on its own.
      * @enum {string}
      */
     v1NotificationType:
@@ -7316,6 +7632,11 @@ export interface components {
       | 'NOTIFICATION_TYPE_LOW_STOCK'
       | 'NOTIFICATION_TYPE_PAYMENT_REMINDER'
       | 'NOTIFICATION_TYPE_PURCHASE_ORDER'
+      | 'NOTIFICATION_TYPE_BOOKING_CODE'
+      | 'NOTIFICATION_TYPE_BOOKING_RECEIVED'
+      | 'NOTIFICATION_TYPE_BOOKING_CONFIRMED'
+      | 'NOTIFICATION_TYPE_BOOKING_REJECTED'
+      | 'NOTIFICATION_TYPE_BOOKING_NEW_STAFF'
     v1NotificationTypeSetting: {
       type?: components['schemas']['v1NotificationType']
       enabled?: boolean
@@ -7358,6 +7679,16 @@ export interface components {
        * @description A new OTP cannot be requested before this time.
        */
       resendAvailableAt?: string
+    }
+    /** @description OwnerPageGarage is one garage on the owner's chain page. */
+    v1OwnerPageGarage: {
+      name?: string
+      address?: string
+      phone?: string
+      /** @description The garage's booking page address: the page is `/b/{slug}`. */
+      slug?: string
+      /** @description The garage's logo, when it has one. */
+      logoUrl?: string
     }
     /**
      * @description PackagingUnit is one non-base unit of a part with its factor to the base
@@ -8368,6 +8699,95 @@ export interface components {
       readonly profit?: string
     }
     /**
+     * @description PublicBooking is the booking as its customer sees it: what the manage token
+     *     opens (FR-BKG-04).
+     */
+    v1PublicBooking: {
+      id?: string
+      status?: components['schemas']['v1BookingStatus']
+      /** Format: date-time */
+      startsAt?: string
+      /** Format: date-time */
+      endsAt?: string
+      /** @description The garage's IANA time zone. */
+      timezone?: string
+      garage?: components['schemas']['v1PublicGarage']
+      jobs?: components['schemas']['v1PublicBookingJob'][]
+      contactName?: string
+      vehiclePlate?: string
+      description?: string
+      /**
+       * Format: int32
+       * @description Photos the customer already added.
+       */
+      photoCount?: number
+      /**
+       * @description The booking is shown and nothing more: it is terminal (rejected, cancelled,
+       *     no-show, converted, arrived) or its start has passed.
+       */
+      readOnly?: boolean
+      /**
+       * @description A photo can still be added: the booking is requested or confirmed, not
+       *     read-only, and has fewer than 3 photos.
+       */
+      canAddPhoto?: boolean
+    }
+    /** @description PublicBookingJob names a job of a booking. */
+    v1PublicBookingJob: {
+      id?: string
+      name?: string
+    }
+    v1PublicBookingOwnerPage: {
+      garages?: components['schemas']['v1OwnerPageGarage'][]
+    }
+    /** @description PublicBookingPage is what the public page shows of a garage (FR-BKG-04). */
+    v1PublicBookingPage: {
+      garage?: components['schemas']['v1PublicGarage']
+      /**
+       * @description The active jobs; labor_price is present only when the garage shows
+       *     reference prices.
+       */
+      jobs?: components['schemas']['v1BookableJob'][]
+      rules?: components['schemas']['v1PublicBookingRules']
+      /**
+       * @description Whether the jobs carry a labor price (the garage's switch). The page must
+       *     say, with or without prices, that the final price comes from the quote made
+       *     after inspection and that the customer approves it before any work.
+       */
+      showReferencePrices?: boolean
+    }
+    /** @description PublicBookingRules are the rules a customer is bound by. */
+    v1PublicBookingRules: {
+      /**
+       * Format: int32
+       * @description A customer cannot book a start closer than this many minutes.
+       */
+      minLeadMinutes?: number
+      /**
+       * Format: int32
+       * @description A customer cannot book further ahead than this many days.
+       */
+      maxAdvanceDays?: number
+      /**
+       * Format: int32
+       * @description A customer cannot cancel or move a booking closer than this many minutes
+       *     to its start (Release 14.2).
+       */
+      cancelWindowMinutes?: number
+    }
+    /** @description PublicGarage is the garage's card on the public booking page. */
+    v1PublicGarage: {
+      name?: string
+      address?: string
+      phone?: string
+      logoUrl?: string
+      /**
+       * @description The garage's IANA time zone: every time on the page is shown in it, with
+       *     its label ("9:00 (Vietnam time)").
+       */
+      timezone?: string
+    }
+    /**
      * @description PublicQuote is what an unauthenticated customer sees through the
      *     approval link: no internal identifiers, only what they need to decide.
      */
@@ -8386,6 +8806,11 @@ export interface components {
        * @description The link stops working after this time or once decided.
        */
       expiresAt?: string
+    }
+    /** @description PublicSlot is a free start: no counts, no names (FR-BKG-08). */
+    v1PublicSlot: {
+      /** Format: date-time */
+      startsAt?: string
     }
     /**
      * @description PurchaseLine is one line of a completed goods receipt in the purchases
@@ -9036,6 +9461,12 @@ export interface components {
     }
     v1RequestSupportGrantResponse: {
       grant?: components['schemas']['v1SupportGrant']
+    }
+    v1ResendBookingCodeResponse: {
+      /** Format: date-time */
+      codeExpiresAt?: string
+      /** Format: date-time */
+      resendAvailableAt?: string
     }
     v1ResetPasswordRequest: {
       resetToken: string
@@ -10043,6 +10474,13 @@ export interface components {
     v1UnlinkGoogleResponse: {
       session?: components['schemas']['v1Session']
     }
+    v1UpdateBookingOwnerPageRequest: {
+      /**
+       * @description An empty slug removes the page. A slug another owner uses is refused with
+       *     ALREADY_EXISTS (field slug, issue taken).
+       */
+      slug?: string
+    }
     v1UpdateContactRequestResponse: {
       contactRequest?: components['schemas']['v1ContactRequest']
     }
@@ -10276,6 +10714,15 @@ export interface components {
       resetToken?: string
       /** Format: date-time */
       expiresAt?: string
+    }
+    v1VerifyPublicBookingResponse: {
+      status?: components['schemas']['v1BookingStatus']
+      /**
+       * @description Keep it: it opens the booking later, on `/b/m#<token>`. Never put it in a
+       *     path or a query string.
+       */
+      manageToken?: string
+      booking?: components['schemas']['v1PublicBooking']
     }
     v1VoidSettlementPaymentResponse: {
       settlement?: components['schemas']['v1Settlement']
@@ -12313,6 +12760,37 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['v1LookupPartByBarcodeResponse']
+        }
+      }
+      /** @description Error (API Specification Section 1.1). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1ErrorResponse']
+        }
+      }
+    }
+  }
+  BookingService_ListBookableJobs: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        garageId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description A successful response. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1ListBookableJobsResponse']
         }
       }
       /** @description Error (API Specification Section 1.1). */
@@ -14513,6 +14991,15 @@ export interface operations {
          *      - NOTIFICATION_TYPE_PAYMENT_REMINDER: Release 11.0 (FR-REC-03): a reminder that a settlement is overdue.
          *      - NOTIFICATION_TYPE_PURCHASE_ORDER: Release 11.0 (FR-INV-16): a purchase order e-mailed to a supplier. Not
          *     switchable: it appears in the log only, never in the settings.
+         *      - NOTIFICATION_TYPE_BOOKING_CODE: Release 14.1 (FR-BKG-04): the six-digit code that verifies a public
+         *     booking's e-mail. Not switchable: it appears in the log only, never in the
+         *     settings.
+         *      - NOTIFICATION_TYPE_BOOKING_RECEIVED: Release 14.1 (FR-BKG-06): the customer's request was received (a verified
+         *     public booking that waits for staff). Essential.
+         *      - NOTIFICATION_TYPE_BOOKING_CONFIRMED: Release 14.1: the booking was confirmed. Essential.
+         *      - NOTIFICATION_TYPE_BOOKING_REJECTED: Release 14.1: the booking was rejected. Essential.
+         *      - NOTIFICATION_TYPE_BOOKING_NEW_STAFF: Release 14.1: staff with booking.write, and the owner, are told of a new
+         *     request, or of a public booking confirmed on its own.
          */
         type?:
           | 'NOTIFICATION_TYPE_QUOTE_READY'
@@ -14524,6 +15011,11 @@ export interface operations {
           | 'NOTIFICATION_TYPE_LOW_STOCK'
           | 'NOTIFICATION_TYPE_PAYMENT_REMINDER'
           | 'NOTIFICATION_TYPE_PURCHASE_ORDER'
+          | 'NOTIFICATION_TYPE_BOOKING_CODE'
+          | 'NOTIFICATION_TYPE_BOOKING_RECEIVED'
+          | 'NOTIFICATION_TYPE_BOOKING_CONFIRMED'
+          | 'NOTIFICATION_TYPE_BOOKING_REJECTED'
+          | 'NOTIFICATION_TYPE_BOOKING_NEW_STAFF'
         status?: 'NOTIFICATION_STATUS_SENT' | 'NOTIFICATION_STATUS_FAILED' | 'NOTIFICATION_STATUS_SKIPPED'
         page?: number
         pageSize?: number
@@ -20451,6 +20943,68 @@ export interface operations {
       }
     }
   }
+  BookingOwnerService_GetBookingOwnerPage: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description A successful response. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1BookingOwnerPage']
+        }
+      }
+      /** @description Error (API Specification Section 1.1). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1ErrorResponse']
+        }
+      }
+    }
+  }
+  BookingOwnerService_UpdateBookingOwnerPage: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['v1UpdateBookingOwnerPageRequest']
+      }
+    }
+    responses: {
+      /** @description A successful response. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1BookingOwnerPage']
+        }
+      }
+      /** @description Error (API Specification Section 1.1). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1ErrorResponse']
+        }
+      }
+    }
+  }
   CustomerPortalService_ListMyGarageLinks: {
     parameters: {
       query?: never
@@ -21446,6 +22000,242 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['v1ListPlansResponse']
+        }
+      }
+      /** @description Error (API Specification Section 1.1). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1ErrorResponse']
+        }
+      }
+    }
+  }
+  PublicBookingService_GetPublicBookingOwnerPage: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        slug: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description A successful response. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1PublicBookingOwnerPage']
+        }
+      }
+      /** @description Error (API Specification Section 1.1). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1ErrorResponse']
+        }
+      }
+    }
+  }
+  PublicBookingService_GetPublicBookingPage: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        slug: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description A successful response. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1PublicBookingPage']
+        }
+      }
+      /** @description Error (API Specification Section 1.1). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1ErrorResponse']
+        }
+      }
+    }
+  }
+  PublicBookingService_CreatePublicBooking: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        slug: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PublicBookingServiceCreatePublicBookingBody']
+      }
+    }
+    responses: {
+      /** @description A successful response. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1CreatePublicBookingResponse']
+        }
+      }
+      /** @description Error (API Specification Section 1.1). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1ErrorResponse']
+        }
+      }
+    }
+  }
+  PublicBookingService_ListPublicSlots: {
+    parameters: {
+      query: {
+        /** @description First local day, "YYYY-MM-DD" in the garage's time zone. */
+        from: string
+        /** @description Exclusive, "YYYY-MM-DD"; at most 14 days after from. */
+        to: string
+      }
+      header?: never
+      path: {
+        slug: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description A successful response. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1ListPublicSlotsResponse']
+        }
+      }
+      /** @description Error (API Specification Section 1.1). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1ErrorResponse']
+        }
+      }
+    }
+  }
+  PublicBookingService_ResendBookingCode: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        bookingId: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PublicBookingServiceResendBookingCodeBody']
+      }
+    }
+    responses: {
+      /** @description A successful response. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1ResendBookingCodeResponse']
+        }
+      }
+      /** @description Error (API Specification Section 1.1). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1ErrorResponse']
+        }
+      }
+    }
+  }
+  PublicBookingService_VerifyPublicBooking: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        bookingId: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PublicBookingServiceVerifyPublicBookingBody']
+      }
+    }
+    responses: {
+      /** @description A successful response. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1VerifyPublicBookingResponse']
+        }
+      }
+      /** @description Error (API Specification Section 1.1). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1ErrorResponse']
+        }
+      }
+    }
+  }
+  PublicBookingService_GetPublicBooking: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['v1GetPublicBookingRequest']
+      }
+    }
+    responses: {
+      /** @description A successful response. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1PublicBooking']
         }
       }
       /** @description Error (API Specification Section 1.1). */

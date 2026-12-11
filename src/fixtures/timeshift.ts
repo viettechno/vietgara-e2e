@@ -70,3 +70,19 @@ export function expireCreditEntry(ownerEmail: string, note: string): Promise<voi
 export function bookingRequested(bookingId: string): Promise<void> {
   return run(`UPDATE bookings SET status = 'requested', confirmed_at = NULL WHERE id = $1::uuid`, [bookingId])
 }
+
+/** BH1: the hold of every unverified booking of the garage ended a minute ago, so none of them holds its slot. */
+export function holdEnded(garageId: string): Promise<void> {
+  return run(
+    `UPDATE bookings SET hold_expires_at = now() - interval '1 minute'
+     WHERE garage_id = $1::uuid AND status = 'pending_verification'`,
+    [garageId],
+  )
+}
+
+/** BH3: the booking started two hours ago and ended one hour ago, so it is read-only for the visitor. */
+export function bookingStartedAgo(bookingId: string): Promise<void> {
+  return run(`UPDATE bookings SET starts_at = now() - interval '2 hours', ends_at = now() - interval '1 hour' WHERE id = $1::uuid`, [
+    bookingId,
+  ])
+}

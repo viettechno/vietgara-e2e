@@ -102,6 +102,9 @@ services:
       SMTP_PORT: 1025
       STORAGE_BACKEND: local
       STORAGE_LOCAL_DIR: /app/data/uploads
+      # The wait before a new booking code (production: 30 seconds), so the resend scenarios (E2E-BKG-016) do not
+      # wait half a minute. The captcha stays off: no TURNSTILE_SECRET_KEY, so the burst rule never asks for it.
+      BOOKING_CODE_RESEND_COOLDOWN: 3s
     # The image carries its own HEALTHCHECK (/healthz), which `docker compose up --wait` uses.
 
   owner-web:

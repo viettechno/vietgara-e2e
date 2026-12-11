@@ -71,6 +71,7 @@ export type RegisterInput = { email: string; password: string; fullName: string;
 export type GarageInput = {
   name: string
   address?: string
+  phone?: string
   timezone?: string
   defaultQuoteApprovalMode?: QuoteApprovalMode
   operatingHours?: Garage['operatingHours']
@@ -139,6 +140,16 @@ export type BookingInput = {
   description?: string
   overbook?: boolean
 }
+/** What a visitor sends to book on the public page. */
+export type PublicBookingInput = {
+  contact: { name: string; email: string; phone: string }
+  vehiclePlate: string
+  jobIds: string[]
+  startsAt: string
+  description?: string
+  locale?: 'vi' | 'en'
+}
+export type PublicBookingCreated = { id?: string; holdExpiresAt?: string; codeExpiresAt?: string; resendAvailableAt?: string }
 export type CreateRepairOrderInput = { vehicleId: string; lines: RepairOrderLineInput[] }
 export type UpdateLineInput = { status: RepairOrderLineStatus; assignedTechnicianIds: string[] }
 export type PartInput = {
@@ -943,6 +954,49 @@ export class ApiClient {
 
   cancelBooking(garageId: string, bookingId: string, reason?: string): Promise<Booking> {
     return this.post(`/v1/garages/${garageId}/bookings/${bookingId}:cancel`, reason ? { reason } : {})
+  }
+
+  // ---- Release 14.1: the public booking page -------------------------------------------
+
+  /** The owner's chain page (FR-BKG-11): an empty slug removes it. */
+  saveBookingOwnerPage(slug: string): Promise<{ slug?: string }> {
+    return this.put('/v1/me/booking-owner-page', { slug })
+  }
+
+  /** The free starts of the garage-local days from `from` up to, not including, `to` (no sign-in). */
+  async listPublicSlots(slug: string, from: string, to: string): Promise<string[]> {
+    const result = await this.get<{ data?: Array<{ startsAt?: string }> }>(`/v1/public/booking-pages/${slug}/slots${query({ from, to })}`)
+    return (result.data ?? []).flatMap((slot) => (slot.startsAt ? [slot.startsAt] : []))
+  }
+
+  /** A visitor's booking: it waits for its e-mail code (no sign-in). */
+  createPublicBooking(slug: string, input: PublicBookingInput): Promise<PublicBookingCreated> {
+    return this.post(`/v1/public/booking-pages/${slug}/bookings`, input)
+  }
+
+  resendPublicBookingCode(bookingId: string): Promise<{ codeExpiresAt?: string; resendAvailableAt?: string }> {
+    return this.post(`/v1/public/bookings/${bookingId}:resend-code`)
+  }
+
+  verifyPublicBooking(bookingId: string, code: string): Promise<{ status?: BookingStatus; manageToken?: string }> {
+    return this.post(`/v1/public/bookings/${bookingId}:verify`, { code })
+  }
+
+  /** The customers of the garage that match `text` (name, phone or e-mail), the deactivated ones too. */
+  async findCustomers(garageId: string, text: string): Promise<Customer[]> {
+    const result = await this.get<{ data?: Customer[] }>(
+      `/v1/garages/${garageId}/customers${query({ query: text, includeInactive: true, pageSize: 100 })}`,
+    )
+    return result.data ?? []
+  }
+
+  getCustomer(garageId: string, customerId: string): Promise<Customer> {
+    return this.get(`/v1/garages/${garageId}/customers/${customerId}`)
+  }
+
+  /** Deletes a customer, or deactivates one that a quote or a booking refers to. */
+  deleteCustomer(garageId: string, customerId: string): Promise<void> {
+    return this.delete(`/v1/garages/${garageId}/customers/${customerId}`)
   }
 }
 
