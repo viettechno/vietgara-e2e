@@ -6,7 +6,7 @@
 //
 // Naming follows 00_Test_Data.md: single-use users this suite creates
 // are `signup.<scenario id>@vietgara.test`, password `Qa@123456` (env.testUserPassword).
-import { test as base, type Page } from '@playwright/test'
+import { test as base, type BrowserContext, type Page } from '@playwright/test'
 import { ApiClient } from '../api/client.js'
 import { MailpitClient } from '../api/mailpit.js'
 import type { Session } from '../api/types.js'
@@ -45,14 +45,15 @@ export const test = base.extend<Fixtures>({
   },
 
   visitorPage: async ({ browser, baseURL }, use) => {
-    const contexts: Array<{ close: () => Promise<void> }> = []
+    // Contexts made with `browser.newContext` get the project's trace, screenshot and video settings like `page`.
+    const contexts: BrowserContext[] = []
     await use(async () => {
       const context = await browser.newContext({ baseURL, timezoneId: 'Asia/Ho_Chi_Minh', locale: 'vi-VN' })
       await context.addInitScript(() => localStorage.setItem('vietgara.language', 'vi'))
       contexts.push(context)
       return context.newPage()
     })
-    for (const context of contexts) await context.close()
+    await Promise.allSettled(contexts.map((context) => context.close()))
   },
 
   api: async ({ playwright }, use) => {

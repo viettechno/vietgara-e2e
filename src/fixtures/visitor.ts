@@ -53,6 +53,8 @@ export async function bookAsVisitor(
   visitor: Visitor,
   startsAt: string,
 ): Promise<{ id: string; manageToken: string; status: string }> {
+  // The visitor may have booked before: only the code e-mail of this booking counts.
+  const before = await mailpit.messageIds(visitor.email)
   const created = await api.createPublicBooking(slug, {
     contact: { name: visitor.name, email: visitor.email, phone: visitor.phone },
     vehiclePlate: visitor.plate,
@@ -61,6 +63,6 @@ export async function bookAsVisitor(
     locale: 'vi',
   })
   const id = created.id ?? ''
-  const verified = await api.verifyPublicBooking(id, await codeFor(mailpit, visitor.email))
+  const verified = await api.verifyPublicBooking(id, await codeFor(mailpit, visitor.email, before))
   return { id, manageToken: verified.manageToken ?? '', status: verified.status ?? '' }
 }

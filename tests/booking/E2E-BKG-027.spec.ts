@@ -20,7 +20,7 @@ test('E2E-BKG-027 the booking link and QR code in the settings', async ({ page, 
   await expect(page.getByText('The link and the QR code appear once booking is on and a link name is saved.')).toBeVisible()
   await expect(page.getByTestId('booking-link')).toHaveCount(0)
 
-  // Step 1: after saving the page settings the link and the QR code appear.
+  // Step 1: once booking is on and the link name is saved, the link and the QR code appear.
   await openShop(owner.api, gid, 'bkg027')
   const slug = (await owner.api.getBookingSettings(gid)).slug ?? ''
   await page.reload()
@@ -29,7 +29,7 @@ test('E2E-BKG-027 the booking link and QR code in the settings', async ({ page, 
   await expect(page.getByRole('img', { name: `QR code of vietgara-booking-${slug}` })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Copy link' })).toBeVisible()
 
-  // Step 3: both files download.
+  // Step 3 (before step 2, which leaves the page): both files download.
   const svg = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Download SVG' }).click()
   const svgFile = await svg
@@ -43,6 +43,8 @@ test('E2E-BKG-027 the booking link and QR code in the settings', async ({ page, 
 
   // Step 2: the link opens the public page in a private window (a browser with no sign-in).
   const visit = await visitorPage()
-  await visit.goto((await link.innerText()).trim())
+  const address = (await link.innerText()).trim()
+  expect(address).toMatch(/^https?:\/\//)
+  await visit.goto(address)
   await expect(visit.getByRole('heading', { name: 'QA Gara BKG-27' })).toBeVisible()
 })

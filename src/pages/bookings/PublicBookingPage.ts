@@ -73,7 +73,7 @@ export class PublicBookingPage {
     return this.submit()
   }
 
-  /** Presses "Continue" and reads the id of the booking the create call made. */
+  /** Presses "Continue" and reads the id of the booking the create call made ('' when the call was refused). */
   async submit(): Promise<{ id: string }> {
     const created = this.page.waitForResponse(
       (r) => /\/public\/booking-pages\/[^/]+\/bookings$/.test(r.url()) && r.request().method() === 'POST',
@@ -90,10 +90,12 @@ export class PublicBookingPage {
     return this.page.getByRole('form', { name: '4. Xác nhận e-mail' })
   }
 
-  /** Types the code and presses the confirm button. */
-  async verify(code: string): Promise<void> {
+  /** Types the code, presses the confirm button and returns the HTTP status the verify call answered. */
+  async verify(code: string): Promise<number> {
     await this.codeInput.fill(code)
+    const answered = this.page.waitForResponse((r) => /\/public\/bookings\/[^/]+:verify$/.test(r.url()) && r.request().method() === 'POST')
     await this.confirmButton.click()
+    return (await answered).status()
   }
 
   /** A message of the page: errors and warnings are alerts, a success or an info is a status. */

@@ -6,7 +6,7 @@
 // and the owner are made over the API. The second test is the garage's other answer: it rejects, and the visitor is told.
 import { at, openShop, workingDay } from '../../src/fixtures/booking.js'
 import { expect, test } from '../../src/fixtures/index.js'
-import { bookAsVisitor, mailTo, newVisitor, SUBJECT, codeFor } from '../../src/fixtures/visitor.js'
+import { bookAsVisitor, mailTo, newVisitor, SUBJECT } from '../../src/fixtures/visitor.js'
 import { ManageBookingPage, PUBLIC, PublicBookingPage } from '../../src/pages/bookings/PublicBookingPage.js'
 
 const PHOTO = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64')
@@ -128,5 +128,5 @@ test('E2E-BKG-013 the garage rejects the request: the visitor gets the e-mail wi
   await expect(visit.getByText('Gara đã từ chối')).toBeVisible()
   // The manage page of a closed booking is read-only: nothing to change or cancel.
   await expect(visit.getByText('Lịch đặt này không thay đổi được nữa.')).toBeVisible()
-  expect(await codeFor(mailpit, visitor.email)).toMatch(/^\d{6}$/)
+  await expect(visit.getByText(/Muốn đổi hoặc hủy lịch/)).toHaveCount(0)
 })

@@ -23,7 +23,8 @@ test('E2E-BKG-050 a staff user without quote.read creates a booking, and the job
   // Steps 1 and 2: the picker lists the active jobs with name and duration and no price, and shows no permission error.
   const bookings = new BookingsPage(page)
   await bookings.goto('day', day)
-  await bookings.newBookingButton.click()
+  // An empty day shows a second "New booking" button in its empty state; the first is the page's own.
+  await bookings.newBookingButton.first().click()
   const form = bookings.form
   await form.dialog.getByRole('radio', { name: 'New contact' }).check()
   const job = form.dialog.getByRole('checkbox', { name: /QA Wheel alignment/ })

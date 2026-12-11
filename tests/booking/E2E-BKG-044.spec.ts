@@ -3,7 +3,7 @@
 //
 // The customer is deactivated the way staff do it: Delete on a customer that a booking refers to (here an earlier staff
 // booking, instead of a live quote). The visitor books over the public API into a garage that confirms by itself.
-import { addDays, at, openShop, shopSettings, workingDay } from '../../src/fixtures/booking.js'
+import { at, openShop, shopSettings, workingDay } from '../../src/fixtures/booking.js'
 import { env, expect, test } from '../../src/fixtures/index.js'
 import { bookAsVisitor } from '../../src/fixtures/visitor.js'
 import { BookingsPage } from '../../src/pages/bookings/BookingsPage.js'
@@ -55,8 +55,7 @@ test('E2E-BKG-044 a verified e-mail that matches a deactivated customer stays re
   await bookings.action('Confirm').click()
   await expect(page.getByText('The customer of this booking is deactivated. Reactivate the customer first.')).toBeVisible()
   await expect(bookings.detail.getByText('Requested', { exact: true })).toBeVisible()
-  const statuses = (await owner.api.listBookings(gid, day, addDays(day, 1))).map((b) => b.status)
-  expect(statuses).toEqual(expect.arrayContaining(['BOOKING_STATUS_CONFIRMED', 'BOOKING_STATUS_REQUESTED']))
+  expect((await owner.api.getBooking(gid, booked.id)).status).toBe('BOOKING_STATUS_REQUESTED')
 
   // Step 4: the customer stays deactivated until staff reactivate her.
   expect((await owner.api.getCustomer(gid, customer.id ?? '')).isActive).toBe(false)
