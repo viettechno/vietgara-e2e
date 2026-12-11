@@ -85,7 +85,7 @@ test('E2E-BKG-015 a start that was taken while the visitor filled the form offer
   await expect(pub.page.getByText(PUBLIC.slotFull)).toBeVisible()
   const next = pub.page.getByRole('button', { name: new RegExp(`^.*\\d\\d:\\d\\d \\(${PUBLIC.zone}\\)$`) })
   await expect(next.first()).toBeVisible()
-  expect((await next.allTextContents()).filter((text) => text.includes(' 10:00 '))).toEqual([])
+  await expect(next.filter({ hasText: /\b10:00\b/ })).toHaveCount(0)
   await next.first().click()
   await expect(pub.times.getByRole('radio', { checked: true })).toBeVisible()
   await pub.submit()

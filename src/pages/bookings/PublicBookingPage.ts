@@ -93,6 +93,7 @@ export class PublicBookingPage {
   /** Types the code, presses the confirm button and returns the HTTP status the verify call answered. */
   async verify(code: string): Promise<number> {
     await this.codeInput.fill(code)
+    await expect(this.confirmButton).toBeEnabled()
     const answered = this.page.waitForResponse((r) => /\/public\/bookings\/[^/]+:verify$/.test(r.url()) && r.request().method() === 'POST')
     await this.confirmButton.click()
     return (await answered).status()
