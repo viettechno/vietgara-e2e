@@ -31,7 +31,8 @@ test('E2E-BKG-001 working hours, capacity and slot length; the slot list shows e
   await pageCard.getByLabel('Take bookings on the public booking page').check()
   await pageCard.getByLabel('Page link name').fill(slug)
   await settings.save('Booking page')
-  await expect(pageCard.getByText(`/b/${slug}`)).toBeVisible()
+  // Since Release 14.1 the link and its QR code sit in a card of their own below the form (E2E-BKG-027).
+  await expect(page.getByTestId('booking-link')).toHaveText(new RegExp(`/b/${slug}$`))
 
   await expect(settings.card('Working hours').getByLabel('Saturday: opens')).toHaveValue('08:00')
   await expect(settings.card('Working hours').getByLabel('Sunday: opens')).toHaveCount(0)

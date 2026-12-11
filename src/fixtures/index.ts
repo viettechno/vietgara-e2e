@@ -6,7 +6,7 @@
 //
 // Naming follows 00_Test_Data.md: single-use users this suite creates
 // are `signup.<scenario id>@vietgara.test`, password `Qa@123456` (env.testUserPassword).
-import { test as base } from '@playwright/test'
+import { test as base, type Page } from '@playwright/test'
 import { ApiClient } from '../api/client.js'
 import { MailpitClient } from '../api/mailpit.js'
 import type { Session } from '../api/types.js'
@@ -26,6 +26,11 @@ type Fixtures = {
   adminApi: ApiClient
   /** The same baseline platform admin's session, for `signIn` in the admin web. */
   adminSession: Session
+  /**
+   * Opens a browser of a visitor with no sign-in, in Vietnamese (the language of the public booking page) and in the
+   * garage's time zone, apart from the staff `page`. Each call is another visitor; the browsers close with the test.
+   */
+  visitorPage: () => Promise<Page>
 }
 
 export const test = base.extend<Fixtures>({
@@ -37,6 +42,17 @@ export const test = base.extend<Fixtures>({
   page: async ({ page }, use) => {
     await page.addInitScript(() => localStorage.setItem('vietgara.language', 'en'))
     await use(page)
+  },
+
+  visitorPage: async ({ browser, baseURL }, use) => {
+    const contexts: Array<{ close: () => Promise<void> }> = []
+    await use(async () => {
+      const context = await browser.newContext({ baseURL, timezoneId: 'Asia/Ho_Chi_Minh', locale: 'vi-VN' })
+      await context.addInitScript(() => localStorage.setItem('vietgara.language', 'vi'))
+      contexts.push(context)
+      return context.newPage()
+    })
+    for (const context of contexts) await context.close()
   },
 
   api: async ({ playwright }, use) => {

@@ -128,3 +128,23 @@ export function bookFor(
     overbook,
   } satisfies BookingInput)
 }
+
+/** A plan for the booking scenarios made over the API: with or without the booking feature, with room for garages. */
+export function bookingPlan(
+  adminApi: ApiClient,
+  label: string,
+  options: { maxGarages: number; booking: boolean },
+): Promise<{ id?: string }> {
+  return adminApi.createPlan({
+    code: `qa-${label}-${Date.now().toString(36)}`,
+    name: `QA ${label}`,
+    price: '2990000',
+    billingCycle: 'BILLING_CYCLE_YEARLY',
+    maxGarages: options.maxGarages,
+    maxStaff: 5,
+    maxTransactionsPerDay: 50,
+    excludedFeatures: options.booking ? [] : ['FEATURE_BOOKING'],
+    isPublic: true,
+    isActive: true,
+  })
+}
