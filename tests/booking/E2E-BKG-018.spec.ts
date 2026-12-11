@@ -1,9 +1,9 @@
 // E2E-BKG-018 · The sixth open booking of one e-mail across garages is refused
 // docs: vietgara-docs/docs/en/05-Testing/E2E_Scenarios/19_Booking.md
 //
-// (partial) The five open bookings are made over the public API in three garages of one owner (a plan with four
-// garages), the sixth at the fourth garage on the page. The check at verify (a booking created before the fifth was
-// open, refused when its code is entered) is left to the blackbox suite.
+// The five open bookings are made over the public API in three garages of one owner (a plan with four garages),
+// the sixth at the fourth garage on the page. The check at verify (a booking created before the fifth was open,
+// refused when its code is entered) runs in the blackbox suite.
 import { addDays, at, bookingPlan, openShop, workingDay } from '../../src/fixtures/booking.js'
 import { expect, test } from '../../src/fixtures/index.js'
 import { bookAsVisitor, newVisitor } from '../../src/fixtures/visitor.js'
