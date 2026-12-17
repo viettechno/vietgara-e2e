@@ -32,6 +32,16 @@ export const SUBJECT = {
   received: 'Đã nhận yêu cầu đặt lịch tại',
   confirmed: 'đã được xác nhận',
   rejected: 'không thể nhận lịch hẹn của bạn',
+  // Release 14.2
+  reminder: 'Nhắc lịch hẹn tại',
+  moved: 'đã được đổi giờ',
+  cancelled: 'đã được huỷ',
+} as const
+
+/** The subjects of the e-mails to the garage's owner (the test owners use English). */
+export const STAFF_SUBJECT = {
+  moved: 'Booking moved by the customer',
+  cancelled: 'A customer cancelled a booking',
 } as const
 
 /** The newest e-mail to the visitor with this fragment in its subject, apart from the ones in `ignore`. */

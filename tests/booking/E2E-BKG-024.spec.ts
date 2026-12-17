@@ -8,9 +8,9 @@ import { at, openShop, workingDay } from '../../src/fixtures/booking.js'
 import { expect, test } from '../../src/fixtures/index.js'
 import { bookingStartedAgo, timeshiftAvailable } from '../../src/fixtures/timeshift.js'
 import { bookAsVisitor, mailTo, newVisitor, SUBJECT } from '../../src/fixtures/visitor.js'
-import { ManageBookingPage } from '../../src/pages/bookings/PublicBookingPage.js'
+import { MANAGE, ManageBookingPage } from '../../src/pages/bookings/PublicBookingPage.js'
 
-const INVALID = 'Đường dẫn này không mở được lịch đặt nào. Hãy mở đường dẫn trong e-mail đặt lịch của bạn.'
+const INVALID = MANAGE.invalid
 
 test('E2E-BKG-024 the manage page works from its token, which travels in the request body only', async ({
   freshOwner,
@@ -41,7 +41,9 @@ test('E2E-BKG-024 the manage page works from its token, which travels in the req
   await expect(visit.getByRole('heading', { name: 'QA Gara BKG-24' })).toBeVisible()
   await expect(visit.getByText('QA Wheel alignment')).toBeVisible()
   await expect(visit.getByText(/10:00–11:00 \(giờ Việt Nam\)/)).toBeVisible()
-  await expect(visit.getByText(/Muốn đổi hoặc hủy lịch, hãy gọi cho gara:/)).toBeVisible()
+  // From Release 14.2 the page offers the change and the cancellation itself (before, it showed the garage's phone).
+  await expect(manage.rescheduleButton).toBeVisible()
+  await expect(manage.cancelButton).toBeVisible()
   // The token was sent in a request body, and appears in no address (path or query string).
   const call = requests.find((r) => r.url.includes('/public/bookings:get'))
   expect(call?.body).toContain(token)
@@ -75,13 +77,14 @@ test('E2E-BKG-024 after the start the manage page is read-only', async ({ freshO
   const visit = await visitorPage()
   const manage = new ManageBookingPage(visit)
   await manage.goto(link)
-  await expect(visit.getByText(/Muốn đổi hoặc hủy lịch/)).toBeVisible()
+  await expect(manage.cancelButton).toBeVisible()
 
   // Step 3: after the start the booking shows read-only: the notice, and no way to change or cancel.
   await bookingStartedAgo(booked.id)
   await visit.reload()
   await expect(manage.heading).toBeVisible()
-  await expect(visit.getByText('Lịch đặt này không thay đổi được nữa.')).toBeVisible()
-  await expect(visit.getByText(/Muốn đổi hoặc hủy lịch/)).toHaveCount(0)
-  await expect(visit.getByRole('button', { name: /Hủy|Đổi giờ/ })).toHaveCount(0)
+  await expect(visit.getByText(MANAGE.readOnly)).toBeVisible()
+  await expect(visit.getByText(MANAGE.callLine)).toHaveCount(0)
+  await expect(manage.cancelButton).toHaveCount(0)
+  await expect(manage.rescheduleButton).toHaveCount(0)
 })

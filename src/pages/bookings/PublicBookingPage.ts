@@ -105,9 +105,26 @@ export class PublicBookingPage {
   }
 }
 
-/** The manage page at /b/m#<token> (E2E-BKG-013, 024, 025). */
+/** The texts of the manage page, in Vietnamese (Release 14.2). */
+export const MANAGE = {
+  invalid: 'Đường dẫn này không mở được lịch đặt nào. Hãy mở đường dẫn trong e-mail đặt lịch của bạn.',
+  movedRequested: 'Đã đổi giờ. Gara sẽ xác nhận giờ mới, chúng tôi sẽ gửi e-mail khi gara xác nhận.',
+  movedConfirmed: 'Đã đổi giờ và lịch đặt đã được xác nhận.',
+  backToWaiting: /quay lại trạng thái chờ gara xác nhận/,
+  cancelled: 'Đã huỷ lịch đặt của bạn.',
+  callLine: 'Muốn đổi hoặc huỷ lịch, hãy gọi cho gara:',
+  windowClosed: (phone: string) => `Đã quá hạn để đổi hoặc huỷ lịch này. Hãy gọi cho gara theo số ${phone}.`,
+  readOnly: 'Lịch đặt này không thay đổi được nữa.',
+  status: { requested: 'Chờ gara xác nhận', confirmed: 'Đã xác nhận', cancelled: 'Đã huỷ' },
+} as const
+
+/** The manage page at /b/m#<token> (E2E-BKG-013, 024, 025 and, from Release 14.2, 030 to 032). */
 export class ManageBookingPage {
-  constructor(readonly page: Page) {}
+  private readonly picker: PublicBookingPage
+
+  constructor(readonly page: Page) {
+    this.picker = new PublicBookingPage(page)
+  }
 
   async goto(link: string): Promise<void> {
     await this.page.goto(link)
@@ -115,6 +132,42 @@ export class ManageBookingPage {
 
   get heading(): Locator {
     return this.page.getByRole('heading', { name: 'Lịch đặt của bạn' })
+  }
+
+  get rescheduleButton(): Locator {
+    return this.page.getByRole('button', { name: 'Đổi giờ', exact: true })
+  }
+
+  get cancelButton(): Locator {
+    return this.page.getByRole('button', { name: 'Huỷ lịch', exact: true })
+  }
+
+  get rescheduleDialog(): Locator {
+    return this.page.getByRole('dialog', { name: 'Đổi giờ lịch đặt' })
+  }
+
+  get cancelDialog(): Locator {
+    return this.page.getByRole('dialog', { name: 'Huỷ lịch đặt này?' })
+  }
+
+  /** Opens "Đổi giờ", chooses the start in the slot picker and sends it; returns the status the reschedule call answered. */
+  async reschedule(day: string, time: string): Promise<number> {
+    await this.rescheduleButton.click()
+    await expect(this.rescheduleDialog).toBeVisible()
+    await this.picker.chooseSlot(day, time)
+    const answered = this.page.waitForResponse((r) => r.url().endsWith('/public/bookings:reschedule') && r.request().method() === 'POST')
+    await this.rescheduleDialog.getByRole('button', { name: 'Đổi giờ', exact: true }).click()
+    return (await answered).status()
+  }
+
+  /** Opens "Huỷ lịch", gives the reason and confirms; returns the status the cancel call answered. */
+  async cancel(reason?: string): Promise<number> {
+    await this.cancelButton.click()
+    await expect(this.cancelDialog).toBeVisible()
+    if (reason) await this.cancelDialog.getByLabel('Lý do (không bắt buộc)').fill(reason)
+    const answered = this.page.waitForResponse((r) => r.url().endsWith('/public/bookings:cancel') && r.request().method() === 'POST')
+    await this.cancelDialog.getByRole('button', { name: 'Có, huỷ lịch' }).click()
+    return (await answered).status()
   }
 }
 

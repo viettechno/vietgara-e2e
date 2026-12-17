@@ -86,3 +86,31 @@ export function bookingStartedAgo(bookingId: string): Promise<void> {
     bookingId,
   ])
 }
+
+/**
+ * BH2: the booking starts `minutes` from now and lasts an hour. Minutes, not hours, so the cancellation window
+ * (120 minutes) can be tested on both sides of its edge.
+ */
+export function bookingStartsInMinutes(bookingId: string, minutes: number): Promise<void> {
+  return run(
+    `UPDATE bookings SET starts_at = now() + make_interval(mins => $2::int),
+       ends_at = now() + make_interval(mins => $2::int) + interval '1 hour' WHERE id = $1::uuid`,
+    [bookingId, minutes],
+  )
+}
+
+/**
+ * BH2 and BH4 in one statement: the booking was confirmed two days ago (a move counts like a confirmation, so it is
+ * dated two days ago too) and starts in `minutes`. One statement, so the reminder job, which runs every two seconds,
+ * never sees the booking half way.
+ */
+export function bookingReminderDue(bookingId: string, minutes: number): Promise<void> {
+  return run(
+    `UPDATE bookings SET confirmed_at = now() - interval '2 days',
+       rescheduled_at = CASE WHEN rescheduled_at IS NULL THEN NULL ELSE now() - interval '2 days' END,
+       starts_at = now() + make_interval(mins => $2::int),
+       ends_at = now() + make_interval(mins => $2::int) + interval '1 hour'
+     WHERE id = $1::uuid`,
+    [bookingId, minutes],
+  )
+}
