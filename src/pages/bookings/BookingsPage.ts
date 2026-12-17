@@ -23,6 +23,12 @@ export class BookingsPage {
     await this.page.goto(`/bookings?${params.toString()}`)
   }
 
+  /** The side panel of one booking by its id, on the day view of its day (the address keeps the id: `?booking=`). */
+  async openBooking(id: string, date: string): Promise<void> {
+    await this.page.goto(`/bookings?${new URLSearchParams({ view: 'day', date, booking: id }).toString()}`)
+    await expect(this.detail).toBeVisible()
+  }
+
   /** One calendar entry, found by the contact's name. */
   entry(name: string | RegExp): Locator {
     return this.page.getByRole('button', { name })

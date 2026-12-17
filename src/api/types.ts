@@ -98,3 +98,9 @@ export type BookingStatus = Schemas['v1BookingStatus']
 export type BookingSettings = Schemas['v1BookingSettings']
 export type BookingSlot = Schemas['v1BookingSlot']
 export type BlockedPeriod = Schemas['v1BlockedPeriod']
+
+// Release 14.2: booking lifecycle.
+export type PublicBooking = Schemas['v1PublicBooking']
+export type BookingDocumentType = Schemas['v1BookingDocumentType']
+export type NotificationSettings = Schemas['v1NotificationSettings']
+export type NotificationLogEntry = Schemas['v1NotificationLogEntry']

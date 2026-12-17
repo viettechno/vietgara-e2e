@@ -42,6 +42,11 @@ export function garageToday(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
 }
 
+/** The garage's calendar day (YYYY-MM-DD) of an instant. */
+export function garageDay(instant: string): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(instant))
+}
+
 /** 0 for Sunday to 6 for Saturday. */
 export function weekdayOf(date: string): number {
   return new Date(`${date}T00:00:00Z`).getUTCDay()
@@ -133,7 +138,13 @@ export function bookFor(
 export function bookingPlan(
   adminApi: ApiClient,
   label: string,
-  options: { maxGarages: number; booking: boolean },
+  options: {
+    maxGarages: number
+    booking: boolean
+    maxTransactionsPerDay?: number
+    /** The documents that count against the daily limit; a plan counts repair orders only unless it says more. */
+    counted?: Array<'TRANSACTION_KIND_REPAIR_ORDER' | 'TRANSACTION_KIND_QUOTE' | 'TRANSACTION_KIND_SETTLEMENT'>
+  },
 ): Promise<{ id?: string }> {
   return adminApi.createPlan({
     code: `qa-${label}-${Date.now().toString(36)}`,
@@ -142,7 +153,8 @@ export function bookingPlan(
     billingCycle: 'BILLING_CYCLE_YEARLY',
     maxGarages: options.maxGarages,
     maxStaff: 5,
-    maxTransactionsPerDay: 50,
+    maxTransactionsPerDay: options.maxTransactionsPerDay ?? 50,
+    ...(options.counted ? { countedTransactionKinds: options.counted } : {}),
     excludedFeatures: options.booking ? [] : ['FEATURE_BOOKING'],
     isPublic: true,
     isActive: true,

@@ -10,6 +10,7 @@ import { jsonRequest, query } from './http.js'
 import type {
   BlockedPeriod,
   Booking,
+  BookingDocumentType,
   BookingSettings,
   BookingSlot,
   BookingStatus,
@@ -33,7 +34,10 @@ import type {
   PartCategory,
   PaymentMethod,
   Plan,
+  PublicBooking,
   PublicQuote,
+  NotificationLogEntry,
+  NotificationSettings,
   Quote,
   QuoteApprovalMode,
   QuoteItemType,
@@ -954,6 +958,63 @@ export class ApiClient {
 
   cancelBooking(garageId: string, bookingId: string, reason?: string): Promise<Booking> {
     return this.post(`/v1/garages/${garageId}/bookings/${bookingId}:cancel`, reason ? { reason } : {})
+  }
+
+  // ---- Release 14.2: the booking lifecycle ------------------------------------------
+
+  markBookingArrived(garageId: string, bookingId: string): Promise<Booking> {
+    return this.post(`/v1/garages/${garageId}/bookings/${bookingId}:mark-arrived`)
+  }
+
+  markBookingNoShow(garageId: string, bookingId: string): Promise<Booking> {
+    return this.post(`/v1/garages/${garageId}/bookings/${bookingId}:mark-no-show`)
+  }
+
+  rescheduleBooking(garageId: string, bookingId: string, startsAt: string, overbook = false): Promise<Booking> {
+    return this.post(`/v1/garages/${garageId}/bookings/${bookingId}:reschedule`, { startsAt, overbook })
+  }
+
+  /** Turns a confirmed or arrived booking into a quote or a repair order; needs an Idempotency-Key, one per user action. */
+  convertBooking(
+    garageId: string,
+    bookingId: string,
+    target: BookingDocumentType,
+    idempotencyKey: string = newIdempotencyKey(),
+  ): Promise<Booking> {
+    return this.postIdempotent(`/v1/garages/${garageId}/bookings/${bookingId}:convert`, { target }, idempotencyKey)
+  }
+
+  /** The booking a quote or repair order came from (404 when it came from none). */
+  getBookingByDocument(garageId: string, type: BookingDocumentType, id: string): Promise<Booking> {
+    return this.get(`/v1/garages/${garageId}/bookings:by-document${query({ type, id })}`)
+  }
+
+  /** The visitor's booking of a manage token (the token travels in the body). */
+  getPublicBooking(manageToken: string): Promise<PublicBooking> {
+    return this.post('/v1/public/bookings:get', { manageToken })
+  }
+
+  reschedulePublicBooking(manageToken: string, startsAt: string): Promise<PublicBooking> {
+    return this.post('/v1/public/bookings:reschedule', { manageToken, startsAt })
+  }
+
+  cancelPublicBooking(manageToken: string, reason?: string): Promise<PublicBooking> {
+    return this.post('/v1/public/bookings:cancel', { manageToken, ...(reason ? { reason } : {}) })
+  }
+
+  getNotificationSettings(garageId: string): Promise<NotificationSettings> {
+    return this.get(`/v1/garages/${garageId}/notification-settings`)
+  }
+
+  /** Replaces the sender name and the switches (a type left out keeps its default, which is on). */
+  updateNotificationSettings(garageId: string, settings: NotificationSettings): Promise<NotificationSettings> {
+    return this.put(`/v1/garages/${garageId}/notification-settings`, settings)
+  }
+
+  /** The garage's sends and skips, newest first (needs garage.write: it holds customers' e-mail addresses). */
+  async listNotificationLog(garageId: string): Promise<NotificationLogEntry[]> {
+    const result = await this.get<{ data?: NotificationLogEntry[] }>(`/v1/garages/${garageId}/notification-log${query({ pageSize: 100 })}`)
+    return result.data ?? []
   }
 
   // ---- Release 14.1: the public booking page -------------------------------------------

@@ -1000,6 +1000,34 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/garages/{garageId}/bookings/{bookingId}:convert': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Release 14.2 (FR-BKG-07, D8): turns a confirmed (which also sets arrived_at)
+     *     or arrived booking into a quote or repair order, in one transaction: the
+     *     booking's customer and vehicle, one labor line per job and its suggested
+     *     parts at current prices, and the description as the quote's note. The
+     *     booking becomes converted, with converted_to_type and converted_to_id.
+     *     Needs booking.write and quote.write or repair_order.write by the target
+     *     (PERMISSION_DENIED), and an Idempotency-Key header. The new document counts
+     *     against the plan's daily limit (PLAN_LIMIT_REACHED leaves the booking
+     *     unchanged). FAILED_PRECONDITION: BOOKING_INVALID_TRANSITION,
+     *     BOOKING_ALREADY_CONVERTED, CUSTOMER_INACTIVE (reactivate the customer first).
+     */
+    post: operations['BookingService_ConvertBooking']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/garages/{garageId}/bookings/{bookingId}:mark-arrived': {
     parameters: {
       query?: never
@@ -1065,6 +1093,28 @@ export interface paths {
      *     kept. The capacity is checked as for a new booking.
      */
     post: operations['BookingService_RescheduleBooking']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/garages/{garageId}/bookings:by-document': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Release 14.2 (D14): the booking a quote or repair order was converted from,
+     *     for the "From booking" link. A repair order made from a converted quote
+     *     finds the booking of that quote. NOT_FOUND when there is none. Needs
+     *     booking.read.
+     */
+    get: operations['BookingService_GetBookingByDocument']
+    put?: never
+    post?: never
     delete?: never
     options?: never
     head?: never
@@ -4906,6 +4956,28 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/public/bookings:cancel': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Release 14.2: cancels a requested or confirmed booking until the
+     *     cancellation window closes. 409 BOOKING_CANCEL_WINDOW_CLOSED after it
+     *     (details: garagePhone), 409 BOOKING_INVALID_TRANSITION for a booking that is
+     *     not open. Answers the booking.
+     */
+    post: operations['PublicBookingService_CancelPublicBooking']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/public/bookings:get': {
     parameters: {
       query?: never
@@ -4920,6 +4992,30 @@ export interface paths {
      *     A POST so that the token stays out of the URL.
      */
     post: operations['PublicBookingService_GetPublicBooking']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/public/bookings:reschedule': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Release 14.2 (FR-BKG-03, D9): moves a requested or confirmed booking until
+     *     the cancellation window closes. A confirmed booking goes back to requested
+     *     unless the garage confirms by itself. 409 BOOKING_CANCEL_WINDOW_CLOSED after
+     *     the window (details: garagePhone), 409 BOOKING_INVALID_TRANSITION for a
+     *     booking that is not open, 409 BOOKING_SLOT_FULL, 422 VALIDATION_ERROR for a
+     *     start that is not on the slot list. Answers the booking.
+     */
+    post: operations['PublicBookingService_ReschedulePublicBooking']
     delete?: never
     options?: never
     head?: never
@@ -5072,6 +5168,13 @@ export interface components {
       reason?: string
     }
     BookingServiceConfirmBookingBody: Record<string, never>
+    /**
+     * @description ConvertBookingRequest turns a confirmed or arrived booking into a quote or
+     *     a repair order (Release 14.2, FR-BKG-07).
+     */
+    BookingServiceConvertBookingBody: {
+      target: components['schemas']['v1BookingDocumentType']
+    }
     /**
      * @description CreateBookingRequest books a slot by hand. Give a customer (and vehicle),
      *     or a contact: a walk-in customer is then created at once, and a vehicle
@@ -5829,6 +5932,7 @@ export interface components {
        *     GetBooking only, empty in the calendar list.
        */
       readonly photoFileIds?: string[]
+      visit?: components['schemas']['v1BookingVisit']
     }
     /** @description BookingContact is who a booking is for when no customer is picked. */
     v1BookingContact: {
@@ -5837,6 +5941,15 @@ export interface components {
       /** @description National or international form; returned in E.164. */
       phone?: string
     }
+    /**
+     * @description BookingDocumentType is the kind of document a booking converts to, or came
+     *     from (Release 14.2, FR-BKG-07, FR-BKG-11). In a query string or a JSON body it
+     *     is written by its full name, for example BOOKING_DOCUMENT_TYPE_QUOTE. A call
+     *     that needs one refuses UNSPECIFIED with INVALID_ARGUMENT (VALIDATION_ERROR) and
+     *     changes nothing.
+     * @enum {string}
+     */
+    v1BookingDocumentType: 'BOOKING_DOCUMENT_TYPE_QUOTE' | 'BOOKING_DOCUMENT_TYPE_REPAIR_ORDER'
     /**
      * @description BookingOwnerPage is the owner-level booking page, `/b/o/{slug}` (Release
      *     14.1, FR-BKG-11, D15). It lists the owner's garages whose booking is on and
@@ -5967,11 +6080,33 @@ export interface components {
       | 'BOOKING_STATUS_CONVERTED'
       | 'BOOKING_STATUS_CANCELLED'
       | 'BOOKING_STATUS_NO_SHOW'
+    /**
+     * @description BookingVisit is the progress of the document a converted booking became
+     *     (Release 14.2, LLD 12.9): the repair order's, or the quote's while it has
+     *     not become a repair order yet. A quote that was converted to a repair order
+     *     is followed through the repair order.
+     */
+    v1BookingVisit: {
+      documentType?: components['schemas']['v1BookingDocumentType']
+      documentId?: string
+      /**
+       * @description For a repair order: "waiting" (open or waiting for parts), "in_service",
+       *     "done" (completed or closed) or "cancelled". For a quote: the quote's own
+       *     status ("draft", "sent", "approved", "rejected" or "converted"). The set is
+       *     open: a client shows any other value as it is.
+       */
+      status?: string
+    }
     v1CancelGoodsReceiptResponse: {
       goodsReceipt?: components['schemas']['v1GoodsReceipt']
     }
     v1CancelPlanPaymentResponse: {
       request?: components['schemas']['v1PlanPaymentRequest']
+    }
+    v1CancelPublicBookingRequest: {
+      manageToken: string
+      /** @description Why, at most 500 characters. Optional. */
+      reason?: string
     }
     v1CancelRepairOrderResponse: {
       repairOrder?: components['schemas']['v1RepairOrder']
@@ -7620,6 +7755,11 @@ export interface components {
      *      - NOTIFICATION_TYPE_BOOKING_REJECTED: Release 14.1: the booking was rejected. Essential.
      *      - NOTIFICATION_TYPE_BOOKING_NEW_STAFF: Release 14.1: staff with booking.write, and the owner, are told of a new
      *     request, or of a public booking confirmed on its own.
+     *      - NOTIFICATION_TYPE_BOOKING_RESCHEDULED: Release 14.2: the customer's booking was moved, by anyone. Essential.
+     *      - NOTIFICATION_TYPE_BOOKING_CANCELLED: Release 14.2: the customer's booking was cancelled, by anyone. Essential.
+     *      - NOTIFICATION_TYPE_BOOKING_REMINDER: Release 14.2: the reminder 24 hours before the slot. Essential.
+     *      - NOTIFICATION_TYPE_BOOKING_CANCELLED_STAFF: Release 14.2: staff with booking.write, and the owner, are told that a
+     *     customer cancelled.
      * @enum {string}
      */
     v1NotificationType:
@@ -7637,6 +7777,10 @@ export interface components {
       | 'NOTIFICATION_TYPE_BOOKING_CONFIRMED'
       | 'NOTIFICATION_TYPE_BOOKING_REJECTED'
       | 'NOTIFICATION_TYPE_BOOKING_NEW_STAFF'
+      | 'NOTIFICATION_TYPE_BOOKING_RESCHEDULED'
+      | 'NOTIFICATION_TYPE_BOOKING_CANCELLED'
+      | 'NOTIFICATION_TYPE_BOOKING_REMINDER'
+      | 'NOTIFICATION_TYPE_BOOKING_CANCELLED_STAFF'
     v1NotificationTypeSetting: {
       type?: components['schemas']['v1NotificationType']
       enabled?: boolean
@@ -8731,6 +8875,12 @@ export interface components {
        *     read-only, and has fewer than 3 photos.
        */
       canAddPhoto?: boolean
+      /**
+       * @description Release 14.2: the customer can move or cancel the booking now: it is
+       *     requested or confirmed and the cancellation window has not closed. When
+       *     false on an open booking, the page shows the garage's phone.
+       */
+      canChange?: boolean
     }
     /** @description PublicBookingJob names a job of a booking. */
     v1PublicBookingJob: {
@@ -8786,6 +8936,13 @@ export interface components {
        *     its label ("9:00 (Vietnam time)").
        */
       timezone?: string
+      /**
+       * @description The garage's booking-page address: the slug of GET
+       *     /public/booking-pages/{slug}/slots, which a customer moving a booking reads
+       *     the free starts from. It is always set, because a booking whose page is
+       *     switched off is not shown at all (BOOKING_PAGE_NOT_FOUND).
+       */
+      slug?: string
     }
     /**
      * @description PublicQuote is what an unauthenticated customer sees through the
@@ -9461,6 +9618,17 @@ export interface components {
     }
     v1RequestSupportGrantResponse: {
       grant?: components['schemas']['v1SupportGrant']
+    }
+    v1ReschedulePublicBookingRequest: {
+      /** @description The token of the manage link, read from the URL fragment. */
+      manageToken: string
+      /**
+       * Format: date-time
+       * @description A start of the free slot list, within the lead time and the maximum advance.
+       *     Moving a booking to the start it already has changes nothing (no event, no
+       *     e-mail), so a retried request does no harm.
+       */
+      startsAt: string
     }
     v1ResendBookingCodeResponse: {
       /** Format: date-time */
@@ -13229,6 +13397,42 @@ export interface operations {
       }
     }
   }
+  BookingService_ConvertBooking: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        garageId: string
+        bookingId: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BookingServiceConvertBookingBody']
+      }
+    }
+    responses: {
+      /** @description A successful response. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1Booking']
+        }
+      }
+      /** @description Error (API Specification Section 1.1). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1ErrorResponse']
+        }
+      }
+    }
+  }
   BookingService_MarkBookingArrived: {
     parameters: {
       query?: never
@@ -13352,6 +13556,40 @@ export interface operations {
         'application/json': components['schemas']['BookingServiceRescheduleBookingBody']
       }
     }
+    responses: {
+      /** @description A successful response. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1Booking']
+        }
+      }
+      /** @description Error (API Specification Section 1.1). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1ErrorResponse']
+        }
+      }
+    }
+  }
+  BookingService_GetBookingByDocument: {
+    parameters: {
+      query: {
+        type: 'BOOKING_DOCUMENT_TYPE_QUOTE' | 'BOOKING_DOCUMENT_TYPE_REPAIR_ORDER'
+        id: string
+      }
+      header?: never
+      path: {
+        garageId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
     responses: {
       /** @description A successful response. */
       200: {
@@ -15000,6 +15238,11 @@ export interface operations {
          *      - NOTIFICATION_TYPE_BOOKING_REJECTED: Release 14.1: the booking was rejected. Essential.
          *      - NOTIFICATION_TYPE_BOOKING_NEW_STAFF: Release 14.1: staff with booking.write, and the owner, are told of a new
          *     request, or of a public booking confirmed on its own.
+         *      - NOTIFICATION_TYPE_BOOKING_RESCHEDULED: Release 14.2: the customer's booking was moved, by anyone. Essential.
+         *      - NOTIFICATION_TYPE_BOOKING_CANCELLED: Release 14.2: the customer's booking was cancelled, by anyone. Essential.
+         *      - NOTIFICATION_TYPE_BOOKING_REMINDER: Release 14.2: the reminder 24 hours before the slot. Essential.
+         *      - NOTIFICATION_TYPE_BOOKING_CANCELLED_STAFF: Release 14.2: staff with booking.write, and the owner, are told that a
+         *     customer cancelled.
          */
         type?:
           | 'NOTIFICATION_TYPE_QUOTE_READY'
@@ -15016,6 +15259,10 @@ export interface operations {
           | 'NOTIFICATION_TYPE_BOOKING_CONFIRMED'
           | 'NOTIFICATION_TYPE_BOOKING_REJECTED'
           | 'NOTIFICATION_TYPE_BOOKING_NEW_STAFF'
+          | 'NOTIFICATION_TYPE_BOOKING_RESCHEDULED'
+          | 'NOTIFICATION_TYPE_BOOKING_CANCELLED'
+          | 'NOTIFICATION_TYPE_BOOKING_REMINDER'
+          | 'NOTIFICATION_TYPE_BOOKING_CANCELLED_STAFF'
         status?: 'NOTIFICATION_STATUS_SENT' | 'NOTIFICATION_STATUS_FAILED' | 'NOTIFICATION_STATUS_SKIPPED'
         page?: number
         pageSize?: number
@@ -22216,6 +22463,39 @@ export interface operations {
       }
     }
   }
+  PublicBookingService_CancelPublicBooking: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['v1CancelPublicBookingRequest']
+      }
+    }
+    responses: {
+      /** @description A successful response. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1PublicBooking']
+        }
+      }
+      /** @description Error (API Specification Section 1.1). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1ErrorResponse']
+        }
+      }
+    }
+  }
   PublicBookingService_GetPublicBooking: {
     parameters: {
       query?: never
@@ -22226,6 +22506,39 @@ export interface operations {
     requestBody: {
       content: {
         'application/json': components['schemas']['v1GetPublicBookingRequest']
+      }
+    }
+    responses: {
+      /** @description A successful response. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1PublicBooking']
+        }
+      }
+      /** @description Error (API Specification Section 1.1). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['v1ErrorResponse']
+        }
+      }
+    }
+  }
+  PublicBookingService_ReschedulePublicBooking: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['v1ReschedulePublicBookingRequest']
       }
     }
     responses: {

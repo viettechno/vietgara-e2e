@@ -3,7 +3,7 @@
 // for plus-addresses of a mailbox QA owns and reads them by hand instead.
 import type { APIRequestContext } from '@playwright/test'
 
-type MailpitMessageSummary = { ID: string; Created: string }
+type MailpitMessageSummary = { ID: string; Created: string; Subject?: string }
 type MailpitSearchResponse = { messages: MailpitMessageSummary[] }
 type MailpitMessage = { Text: string; HTML: string }
 
@@ -18,6 +18,13 @@ export class MailpitClient {
     const search = await this.request.fetch(`${this.baseUrl}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`)
     const body = (await search.json()) as MailpitSearchResponse
     return new Set(body.messages.map((m) => m.ID))
+  }
+
+  /** The subjects of every message sent to `email`, newest first. */
+  async subjects(email: string): Promise<string[]> {
+    const search = await this.request.fetch(`${this.baseUrl}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`)
+    const body = (await search.json()) as MailpitSearchResponse
+    return [...body.messages].sort((a, b) => Date.parse(b.Created) - Date.parse(a.Created)).map((m) => m.Subject ?? '')
   }
 
   /**

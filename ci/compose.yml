@@ -105,6 +105,9 @@ services:
       # The wait before a new booking code (production: 30 seconds), so the resend scenarios (E2E-BKG-016) do not
       # wait half a minute. The captcha stays off: no TURNSTILE_SECRET_KEY, so the burst rule never asks for it.
       BOOKING_CODE_RESEND_COOLDOWN: 3s
+      # How often the reminder job looks for bookings that start within 24 hours (production: 15 minutes), so the
+      # reminder scenarios (E2E-BKG-028 to 030) wait seconds, not a quarter of an hour.
+      BOOKING_REMINDER_JOB_INTERVAL: 2s
     # The image carries its own HEALTHCHECK (/healthz), which `docker compose up --wait` uses.
 
   owner-web:
