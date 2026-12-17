@@ -6,7 +6,7 @@ import type { MailpitClient } from '../api/mailpit.js'
 import type { NotificationLogEntry, Session } from '../api/types.js'
 import { openShop } from './booking.js'
 import type { RegisteredOwner } from './register.js'
-import { bookingConfirmedDaysAgo, bookingStartsInMinutes } from './timeshift.js'
+import { bookingReminderDue } from './timeshift.js'
 import { bookAsVisitor, newVisitor, SUBJECT, type Visitor } from './visitor.js'
 
 export type Shop = { gid: string; slug: string; jobId: string; phone: string }
@@ -50,8 +50,7 @@ export function manageLink(token: string): string {
  * (BOOKING_REMINDER_JOB_INTERVAL in ci/compose.yml).
  */
 export async function makeReminderDue(bookingId: string, minutes = 20 * 60): Promise<void> {
-  await bookingConfirmedDaysAgo(bookingId, 2)
-  await bookingStartsInMinutes(bookingId, minutes)
+  await bookingReminderDue(bookingId, minutes)
 }
 
 /** The notification log rows of one booking, newest first. */

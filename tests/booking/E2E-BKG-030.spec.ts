@@ -10,9 +10,8 @@ import { expect, test } from '../../src/fixtures/index.js'
 import { confirmedVisitorBooking, countSubjects, logOf, makeReminderDue, manageLink, newShop } from '../../src/fixtures/lifecycle.js'
 import { bookingStartsInMinutes, timeshiftAvailable } from '../../src/fixtures/timeshift.js'
 import { SUBJECT } from '../../src/fixtures/visitor.js'
-import { ManageBookingPage } from '../../src/pages/bookings/PublicBookingPage.js'
+import { MANAGE, ManageBookingPage } from '../../src/pages/bookings/PublicBookingPage.js'
 
-const INVALID = 'Đường dẫn này không mở được lịch đặt nào. Hãy mở đường dẫn trong e-mail đặt lịch của bạn.'
 const HINT = 'This feature is not included in your plan.'
 
 test('E2E-BKG-030 a plan without booking: no reminder, no booking e-mail, manage links answer 404', async ({
@@ -59,7 +58,7 @@ test('E2E-BKG-030 a plan without booking: no reminder, no booking e-mail, manage
   // Step 4: the manage link of CAN-B answers as an unknown link does: 404, and the page offers nothing.
   const visit = await visitorPage()
   await new ManageBookingPage(visit).goto(manageLink(canB.manageToken))
-  await expect(visit.getByText(INVALID)).toBeVisible()
+  await expect(visit.getByText(MANAGE.invalid)).toBeVisible()
   await expect(visit.getByRole('button', { name: /Huỷ|Đổi giờ/ })).toHaveCount(0)
   await expect(owner.api.getPublicBooking(canB.manageToken)).rejects.toMatchObject({ status: 404, code: 'BOOKING_PAGE_NOT_FOUND' })
   await expect(owner.api.cancelPublicBooking(canB.manageToken, 'Change of plans')).rejects.toMatchObject({

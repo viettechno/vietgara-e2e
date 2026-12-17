@@ -100,14 +100,17 @@ export function bookingStartsInMinutes(bookingId: string, minutes: number): Prom
 }
 
 /**
- * BH4: the booking was confirmed `days` days ago, so a reminder is due as soon as its start is within 24 hours. A move
- * (a reschedule) counts like a confirmation, so it is dated `days` days ago too.
+ * BH2 and BH4 in one statement: the booking was confirmed two days ago (a move counts like a confirmation, so it is
+ * dated two days ago too) and starts in `minutes`. One statement, so the reminder job, which runs every two seconds,
+ * never sees the booking half way.
  */
-export function bookingConfirmedDaysAgo(bookingId: string, days: number): Promise<void> {
+export function bookingReminderDue(bookingId: string, minutes: number): Promise<void> {
   return run(
-    `UPDATE bookings SET confirmed_at = now() - make_interval(days => $2::int),
-       rescheduled_at = CASE WHEN rescheduled_at IS NULL THEN NULL ELSE now() - make_interval(days => $2::int) END
+    `UPDATE bookings SET confirmed_at = now() - interval '2 days',
+       rescheduled_at = CASE WHEN rescheduled_at IS NULL THEN NULL ELSE now() - interval '2 days' END,
+       starts_at = now() + make_interval(mins => $2::int),
+       ends_at = now() + make_interval(mins => $2::int) + interval '1 hour'
      WHERE id = $1::uuid`,
-    [bookingId, days],
+    [bookingId, minutes],
   )
 }

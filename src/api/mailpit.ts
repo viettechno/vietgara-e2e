@@ -22,7 +22,7 @@ export class MailpitClient {
 
   /** The subjects of every message sent to `email`, newest first. */
   async subjects(email: string): Promise<string[]> {
-    const search = await this.request.fetch(`${this.baseUrl}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`)
+    const search = await this.request.fetch(`${this.baseUrl}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}&limit=500`)
     const body = (await search.json()) as MailpitSearchResponse
     return [...body.messages].sort((a, b) => Date.parse(b.Created) - Date.parse(a.Created)).map((m) => m.Subject ?? '')
   }
