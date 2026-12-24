@@ -106,7 +106,8 @@ fi
 
 step "Installing the suite's dependencies and the test dataset"
 [ -d node_modules ] || npm ci
-npx playwright install chromium webkit
+# WebKit (the webkit-public project) needs system libraries on Linux; macOS has them.
+if [ "$(uname -s)" = Linux ]; then npx playwright install --with-deps chromium webkit; else npx playwright install chromium webkit; fi
 npm run testdata
 
 # --- Stack --------------------------------------------------------------------------------------------------------

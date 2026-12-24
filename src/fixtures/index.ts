@@ -44,11 +44,21 @@ export const test = base.extend<Fixtures>({
     await use(page)
   },
 
-  visitorPage: async ({ browser, baseURL }, use) => {
-    // Contexts made with `browser.newContext` get the project's trace, screenshot and video settings like `page`.
+  visitorPage: async ({ browser, baseURL, viewport, isMobile, hasTouch, userAgent, deviceScaleFactor }, use) => {
+    // Contexts made with `browser.newContext` get the project's trace, screenshot and video settings like `page`, but
+    // not its device: pass it on, so the webkit-public project's visitor is on an iPhone.
     const contexts: BrowserContext[] = []
     await use(async () => {
-      const context = await browser.newContext({ baseURL, timezoneId: 'Asia/Ho_Chi_Minh', locale: 'vi-VN' })
+      const context = await browser.newContext({
+        baseURL,
+        viewport,
+        isMobile,
+        hasTouch,
+        userAgent,
+        deviceScaleFactor,
+        timezoneId: 'Asia/Ho_Chi_Minh',
+        locale: 'vi-VN',
+      })
       await context.addInitScript(() => localStorage.setItem('vietgara.language', 'vi'))
       contexts.push(context)
       return context.newPage()

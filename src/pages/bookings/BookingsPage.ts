@@ -62,7 +62,8 @@ export class BookingForm {
 
   /** Types in the customer picker and presses the row's "Use this profile". */
   async chooseCustomer(query: string, name: string): Promise<void> {
-    await this.dialog.getByRole('combobox').fill(query)
+    // By name: the dialog also has the Technician select (Release 14.3), another combobox.
+    await this.dialog.getByRole('combobox', { name: /Search by name/ }).fill(query)
     await this.dialog.locator('li', { hasText: name }).first().getByRole('button', { name: 'Use this profile' }).click()
   }
 
