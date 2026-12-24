@@ -106,7 +106,7 @@ fi
 
 step "Installing the suite's dependencies and the test dataset"
 [ -d node_modules ] || npm ci
-npx playwright install chromium
+npx playwright install chromium webkit
 npm run testdata
 
 # --- Stack --------------------------------------------------------------------------------------------------------
