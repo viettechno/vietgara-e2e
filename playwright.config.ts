@@ -74,8 +74,13 @@ export default defineConfig({
         baseURL: adminWebBaseUrl,
       },
     },
-    // Firefox and WebKit matter far less for an internal B2B admin tool
-    // than cross-browser consumer software; add them here the same way
-    // (device preset, no `channel`) once that changes.
+    // The pages customers open on their phones (tests/public/): Safari's
+    // engine on an iPhone profile. The consoles stay Chrome-only; Firefox
+    // and WebKit matter far less for an internal B2B tool.
+    {
+      name: 'webkit-public',
+      testMatch: /tests\/public\/.*/,
+      use: { ...devices['iPhone 13'] },
+    },
   ],
 })

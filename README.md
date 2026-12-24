@@ -56,11 +56,13 @@ The suite automates the P1 scenarios of the stable modules (plus the viewport ch
 - Node.js 22+
 - A running VietGara stack: `vietgara-backend` (+ Postgres, Mailpit; Redis/Kafka optional in dev, see its own README) and `vietgara-owner-web`, reachable from wherever this suite runs.
 - Google Chrome installed (the `chromium` project launches it via `channel: 'chrome'` rather than a Playwright-managed download — see `playwright.config.ts` for why, and how to switch back).
+- Playwright's WebKit for the `webkit-public` project (`tests/public/`, an iPhone profile): `npx playwright install webkit`, with `--with-deps` on Linux for its system libraries. Without it, run `npx playwright test --project=chromium`.
 
 ## Setup
 
 ```bash
 npm install
+npx playwright install webkit   # --with-deps on Linux
 npm run testdata   # clone the pinned vietgara-testdata tag into .testdata/ (needed for the baseline seed)
 cp .env.example .env   # then edit WEB_BASE_URL / API_BASE_URL / MAILPIT_URL for your environment
 ```

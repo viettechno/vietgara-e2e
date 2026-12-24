@@ -79,7 +79,7 @@ jobs:
 
       - run: npm ci
 
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit
 
       # A trailing slash in web_base_url would make the API base `https://host//api`.
       - name: Normalise the web base URL
@@ -236,7 +236,7 @@ jobs:
 
       - run: npm ci
 
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit
 
       # Same published-image stack as `e2e` (see ci/compose.yml); newest
       # release tags, since a pull_request event carries no version inputs.
@@ -301,7 +301,7 @@ jobs:
 
       - run: npm ci
 
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit
 
       # Same published-image stack as `e2e` (see ci/compose.yml); newest
       # release tags, since a pull_request event carries no version inputs.
