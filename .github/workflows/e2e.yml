@@ -47,7 +47,10 @@ permissions:
 
 jobs:
   e2e:
-    runs-on: ubuntu-latest
+    # Default github runner
+    # runs-on: ubuntu-latest
+    # Self-hosted runner on buildpulse
+    runs-on: bp-ubuntu-latest-x64-2x
     timeout-minutes: 45
     env:
       WEB_BASE_URL: ${{ inputs.web_base_url || 'http://localhost:8000' }}
@@ -222,7 +225,10 @@ jobs:
     # but runs only the @smoke-tagged subset (`npm run test:smoke`). The
     # full suite stays on `e2e`; a split of the scheduled run is a later item.
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
+    # Default github runner
+    # runs-on: ubuntu-latest
+    # Self-hosted runner on buildpulse
+    runs-on: bp-ubuntu-latest-x64-2x
     timeout-minutes: 45
     env:
       WEB_BASE_URL: http://localhost:8000
@@ -287,7 +293,10 @@ jobs:
     # but `continue-on-error` so it reports without ever blocking the PR.
     if: github.event_name == 'pull_request'
     continue-on-error: true
-    runs-on: ubuntu-latest
+    # Default github runner
+    # runs-on: ubuntu-latest
+    # Self-hosted runner on buildpulse
+    runs-on: bp-ubuntu-latest-x64-2x
     timeout-minutes: 45
     env:
       WEB_BASE_URL: http://localhost:8000
