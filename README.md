@@ -189,7 +189,7 @@ gh workflow run "E2E (manual)" \
 | `grep`                                          | Only run scenarios whose title matches, for example `E2E-QUO`, `E2E-INV-008` or `repair`. Empty runs everything                                                                                                                                                                                 |
 | `web_base_url`                                  | Test an environment that is already running (for example staging) instead of starting the stack. The tags are ignored                                                                                                                                                                           |
 
-The run is named after the versions it tests. Its **summary** lists each image tag with its digest, the pass/fail/flaky/skipped counts and the failed scenarios; the Playwright HTML report (with traces) and `results.json` are attached as the `playwright-report` artifact for 14 days. Find the published tags of an app with `ci/resolve-tag.sh <package>` (newest release) or on the package page of the app's GitHub repository.
+The run is named after the versions it tests. Its **summary** lists each image tag with its digest, the pass/fail/flaky/skipped counts and the failed scenarios; the Playwright HTML report (with traces) and `results.json` are attached as the `playwright-report` artifact for 7 days (the repository keeps artifacts and logs 7 days). Find the published tags of an app with `ci/resolve-tag.sh <package>` (newest release) or on the package page of the app's GitHub repository.
 
 ## Writing a new spec
 

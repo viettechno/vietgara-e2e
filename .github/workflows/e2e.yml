@@ -215,7 +215,7 @@ jobs:
             playwright-report/
             test-results/results.json
             test-results/**/*.webm
-          retention-days: 14
+          retention-days: 7
 
   smoke:
     # Fast @smoke gate on every pull request: same setup and stack as `e2e`
@@ -279,7 +279,7 @@ jobs:
             playwright-report/
             test-results/junit.xml
             test-results/**/*.webm
-          retention-days: 14
+          retention-days: 7
 
   quarantine:
     # Non-blocking lane for @quarantine-tagged flaky tests (`npm run
@@ -344,4 +344,4 @@ jobs:
             playwright-report/
             test-results/junit.xml
             test-results/**/*.webm
-          retention-days: 14
+          retention-days: 7
