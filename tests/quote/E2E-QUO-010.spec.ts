@@ -33,7 +33,7 @@ test('E2E-QUO-010 convert an approved quote into a repair order', async ({ page,
 
   const quoteForm = new QuoteFormPage(page)
   await quoteForm.open(quote.id ?? '')
-  await expect(page.getByText('Approved')).toBeVisible()
+  await expect(quoteForm.status('Approved')).toBeVisible()
   await quoteForm.convertButton.click()
 
   await expect(page.getByText('A repair order was created from this quote.')).toBeVisible()

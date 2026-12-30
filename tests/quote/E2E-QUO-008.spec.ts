@@ -41,6 +41,6 @@ test('E2E-QUO-008 manual mode records the decision directly', async ({ page, sig
   await page.getByRole('radiogroup', { name: 'Engine oil 5W-30' }).getByRole('radio', { name: 'Approve' }).click()
   await page.getByRole('button', { name: 'Save decision' }).click()
 
-  await expect(page.getByText('Approved')).toBeVisible()
+  await expect(quoteForm.status('Approved')).toBeVisible()
   await expect(quoteForm.convertButton).toBeVisible()
 })
