@@ -50,6 +50,14 @@ export class QuoteFormPage {
     await this.page.goto(`/quotes/${quoteId}`)
   }
 
+  /**
+   * The quote's status badge in the header. Since owner-web v1.32.1 each line also shows its decision
+   * ("Approved", "Rejected") and the page says "Approved by the customer": the header badge comes first.
+   */
+  status(label: string): Locator {
+    return this.page.getByText(label, { exact: true }).first()
+  }
+
   /** Types into a SearchSelect field and picks the option whose visible text contains `optionText`. */
   async pickSearchSelect(field: Locator, query: string, optionText: string): Promise<void> {
     await field.fill(query)
