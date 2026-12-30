@@ -1,4 +1,4 @@
-// E2E-LIC-001 · A new owner gets no trial at sign-up; the 2-month trial starts with the first garage
+// E2E-LIC-001 · A new owner gets no trial at sign-up; the 3-month trial starts with the first garage
 // docs: vietgara-docs/docs/en/05-Testing/E2E_Scenarios/03_License_Subscription.md
 //
 // The sign-up itself is E2E-IAM-001's subject; here a verified owner first has no plan, then creates the first
@@ -30,12 +30,12 @@ test('E2E-LIC-001 a new owner gets no trial at sign-up; the trial starts with th
   await garages.createGarage({ name: 'QA Garage LIC001' })
   await expect(garages.garageRow('QA Garage LIC001')).toBeVisible()
 
-  // Step 4: Free trial, Trial, today + 60 days.
+  // Step 4: Free trial, Trial, today + 90 days.
   const subscriptionData = await owner.api.getMySubscription()
   expect(subscriptionData.creditBalance ?? '0').toBe('0')
   const trialEnd = new Date(subscriptionData.currentPeriodEnd ?? '')
-  expect(trialEnd.getTime() - Date.now()).toBeGreaterThan(59.5 * 24 * 60 * 60 * 1000)
-  expect(trialEnd.getTime() - Date.now()).toBeLessThan(60.5 * 24 * 60 * 60 * 1000)
+  expect(trialEnd.getTime() - Date.now()).toBeGreaterThan(89.5 * 24 * 60 * 60 * 1000)
+  expect(trialEnd.getTime() - Date.now()).toBeLessThan(90.5 * 24 * 60 * 60 * 1000)
   await subscription.goto()
   await expect(page.getByText('Free trial').first()).toBeVisible()
   await expect(page.getByText('Trial', { exact: true }).first()).toBeVisible()

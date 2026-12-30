@@ -17,7 +17,7 @@ test('E2E-LIC-022 the admin sets the trial length; running trials keep theirs', 
   }
 
   // Restore the shared default first, then capture a trial that is already running (it starts with the first garage).
-  await editTrial('60')
+  await editTrial('90')
   const existingOwner = await freshOwner('lic022-existing')
   await existingOwner.api.createGarage({ name: 'QA Gara LIC022 Existing' })
   const existingBefore = await existingOwner.api.getMySubscription()
@@ -47,6 +47,6 @@ test('E2E-LIC-022 the admin sets the trial length; running trials keep theirs', 
   } finally {
     const dialog = page.getByRole('dialog')
     if (await dialog.isVisible()) await dialog.getByRole('button', { name: 'Cancel' }).click()
-    await editTrial('60')
+    await editTrial('90')
   }
 })
