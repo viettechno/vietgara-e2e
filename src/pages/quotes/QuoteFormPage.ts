@@ -51,11 +51,14 @@ export class QuoteFormPage {
   }
 
   /**
-   * The quote's status badge in the header. Since owner-web v1.32.1 each line also shows its decision
-   * ("Approved", "Rejected") and the page says "Approved by the customer": the header badge comes first.
+   * The quote's status badge, in the page header next to the number. Since owner-web v1.32.1 each line also
+   * shows its decision ("Approved", "Rejected"), so the badge is looked up in the header only.
    */
   status(label: string): Locator {
-    return this.page.getByText(label, { exact: true }).first()
+    return this.page
+      .locator('header')
+      .filter({ has: this.page.getByRole('heading', { level: 1 }) })
+      .getByText(label, { exact: true })
   }
 
   /** Types into a SearchSelect field and picks the option whose visible text contains `optionText`. */
