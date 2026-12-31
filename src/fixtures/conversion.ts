@@ -4,6 +4,7 @@ import type { ApiClient } from '../api/client.js'
 import type { Booking } from '../api/types.js'
 import { shopSettings } from './booking.js'
 import type { RegisteredOwner } from './register.js'
+import { env } from './env.js'
 
 export const ALIGNMENT = { name: 'QA Wheel alignment', laborPrice: 200_000 } as const
 export const PAINT = { name: 'QA Spray paint', laborPrice: 350_000 } as const
@@ -39,7 +40,7 @@ export async function conversionShop(owner: RegisteredOwner, tag: string, phone:
     parts: [{ partId: oil.id ?? '', quantity: String(OIL.quantity) }],
   })
   const paint = await api.createJob(gid, { name: PAINT.name, laborPrice: PAINT.laborPrice, durationMinutes: 60 })
-  const email = `customer.${tag}.${Date.now().toString(36)}@vietgara.test`
+  const email = `customer.${tag}.${Date.now().toString(36)}@${env.testEmailDomain}`
   const customer = await api.createCustomer(gid, { fullName: `QA Customer ${tag.toUpperCase()}`, phone: '0911000341', email })
   const vehicle = await api.createVehicle(gid, {
     customerId: customer.id ?? '',

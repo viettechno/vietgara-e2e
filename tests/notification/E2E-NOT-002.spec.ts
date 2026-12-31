@@ -5,12 +5,12 @@
 // settings; both survive a reload; sending a quote then shows up in the
 // garage's e-mail log as "Not sent", with the reason. That a switched-off type
 // sends nothing and the sender name reaches the mail is in the blackbox suite.
-import { expect, test } from '../../src/fixtures/index.js'
+import { env, expect, test } from '../../src/fixtures/index.js'
 
 test('E2E-NOT-002 switch a type off and change the sender name in the garage settings', async ({ page, signIn, freshOwner }) => {
   const owner = await freshOwner('not002')
   const gid = (await owner.api.createGarage({ name: 'QA Gara NOT002' })).id ?? ''
-  const email = `signup.not002.customer.${Date.now()}@vietgara.test`
+  const email = `signup.not002.customer.${Date.now()}@${env.testEmailDomain}`
   const customer = await owner.api.createCustomer(gid, { fullName: 'QA Customer An NOT002', phone: '0911000221', email })
   const vehicle = await owner.api.createVehicle(gid, { customerId: customer.id ?? '', licensePlate: '51A-222.21' })
   const quote = await owner.api.createQuote(gid, {
